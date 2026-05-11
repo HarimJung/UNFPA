@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSE Policy & Legal Environment Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: #f0f2f5;
+    color: #1a1a2e;
+    line-height: 1.5;
+  }
+
+  .dashboard {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: white;
+    padding: 32px 40px;
+    border-radius: 16px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 300px;
+    height: 300px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 50%;
+  }
+  .header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+  }
+  .header p {
+    font-size: 14px;
+    opacity: 0.8;
+    font-weight: 300;
+    max-width: 700px;
+  }
+  .header .subtitle {
+    display: flex;
+    gap: 24px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .header .subtitle span {
+    font-size: 12px;
+    background: rgba(255,255,255,0.1);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 400;
+  }
+
+  /* Grid */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+  .grid-full {
+    margin-bottom: 24px;
+  }
+
+  /* Cards */
+  .card {
+    background: white;
+    border-radius: 14px;
+    padding: 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
+    transition: box-shadow 0.2s;
+  }
+  .card:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.06);
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .icon {
+    font-size: 16px;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #6b7280;
+  }
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+
+  /* Heatmap */
+  .heatmap-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 3px;
+  }
+  .heatmap-table th {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b7280;
+    padding: 8px 6px;
+    text-align: center;
+    vertical-align: bottom;
+  }
+  .heatmap-table th.country-header {
+    text-align: left;
+    min-width: 110px;
+  }
+  .heatmap-table td {
+    text-align: center;
+    padding: 10px 6px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    position: relative;
+  }
+  .heatmap-table td:hover {
+    transform: scale(1.05);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    z-index: 2;
+  }
+  .heatmap-table td.country-name {
+    text-align: left;
+    font-weight: 600;
+    font-size: 13px;
+    color: #1a1a2e;
+    background: transparent !important;
+    cursor: default;
+  }
+  .heatmap-table td.country-name:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* Colors */
+  .c-green { background: #d1fae5; color: #065f46; }
+  .c-yellow { background: #fef3c7; color: #92400e; }
+  .c-red { background: #fee2e2; color: #991b1b; }
+  .c-green-dark { background: #6ee7b7; color: #064e3b; }
+  .c-orange { background: #fed7aa; color: #9a3412; }
+
+  /* Bar Chart */
+  .bar-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .bar-label {
+    width: 100px;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .bar-container {
+    flex: 1;
+    height: 32px;
+    background: #f3f4f6;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    position: relative;
+  }
+  .bar-segment {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: white;
+    transition: width 0.6s ease;
+  }
+  .bar-cse { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+  .bar-enabling { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .bar-score {
+    width: 36px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #1a1a2e;
+    flex-shrink: 0;
+  }
+
+  /* Country Detail */
+  .detail-panel {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 20px;
+    min-height: 200px;
+    transition: all 0.3s;
+  }
+  .detail-panel h3 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: #1a1a2e;
+  }
+  .detail-panel .region-tag {
+    font-size: 12px;
+    color: #6b7280;
+    margin-bottom: 16px;
+  }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .detail-item {
+    background: white;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+  }
+  .detail-item .label {
+    font-size: 10px;
+    font-weight: 600;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+  .detail-item .value {
+    font-size: 13px;
+    font-weight: 500;
+    color: #1a1a2e;
+  }
+  .detail-notes {
+    margin-top: 12px;
+    padding: 12px;
+    background: #fffbeb;
+    border-radius: 8px;
+    border-left: 3px solid #f59e0b;
+    font-size: 12px;
+    color: #92400e;
+    line-height: 1.6;
+  }
+
+  /* Map SVG */
+  .map-container {
+    position: relative;
+    width: 100%;
+    min-height: 420px;
+  }
+  .map-dot {
+    cursor: pointer;
+    transition: r 0.2s, opacity 0.2s;
+  }
+  .map-dot:hover {
+    opacity: 0.8;
+  }
+  .map-label {
+    font-size: 11px;
+    font-weight: 600;
+    fill: #1a1a2e;
+    pointer-events: none;
+  }
+  .map-tooltip {
+    position: absolute;
+    background: #1a1a2e;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 10;
+    white-space: nowrap;
+  }
+
+  /* Key Findings */
+  .findings {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .finding-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .finding-number {
+    font-size: 36px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .finding-label {
+    font-size: 12px;
+    color: #6b7280;
+    font-weight: 500;
+  }
+  .fn-blue { color: #3b82f6; }
+  .fn-green { color: #10b981; }
+  .fn-amber { color: #f59e0b; }
+  .fn-red { color: #ef4444; }
+
+  /* Sources */
+  .sources {
+    background: white;
+    border-radius: 14px;
+    padding: 24px 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    font-size: 12px;
+    color: #6b7280;
+    line-height: 1.8;
+  }
+  .sources strong {
+    color: #374151;
+  }
+
+  /* Active country highlight */
+  .bar-row.active .bar-label { color: #3b82f6; }
+  .heatmap-table tr.active td.country-name { color: #3b82f6; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .findings { grid-template-columns: repeat(2, 1fr); }
+    .detail-grid { grid-template-columns: 1fr; }
+  }
+
+  .click-hint {
+    font-size: 11px;
+    color: #9ca3af;
+    font-style: italic;
+    margin-bottom: 12px;
+  }
+</style>
+</head>
+<body>
+
+<div class="dashboard">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>CSE Policy & Legal Environment Dashboard</h1>
+    <p>Mapping the policy landscape for Comprehensive Sexuality Education across 8 African countries — examining curriculum integration, legal frameworks, and enabling environment for adolescent SRHR.</p>
+    <div class="subtitle">
+      <span>📊 8 Countries</span>
+      <span>📐 6 Dimensions</span>
+      <span>🗓 Data as of 2025</span>
+      <span>🌍 East, West & Southern Africa</span>
+    </div>
+  </div>
+
+  <!-- Key Findings -->
+  <div class="findings">
+    <div class="finding-card">
+      <div class="finding-number fn-green">1/8</div>
+      <div class="finding-label">Fully Integrated CSE<br>(South Africa only)</div>
+    </div>
+    <div class="finding-card">
+      <div class="finding-number fn-amber">7/8</div>
+      <div class="finding-label">Partial CSE Integration<br>(reframed as Life Skills / HIV Ed)</div>
+    </div>
+    <div class="finding-card">
+      <div class="finding-number fn-red">6/8</div>
+      <div class="finding-label">Criminalize<br>Same-Sex Relations</div>
+    </div>
+    <div class="finding-card">
+      <div class="finding-number fn-blue">8/8</div>
+      <div class="finding-label">Have GBV-Related<br>Legislation</div>
+    </div>
+  </div>
+
+  <!-- Row 1: Map + Heatmap -->
+  <div class="grid-2">
+
+    <!-- Map -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🗺️</span> Geographic Overview — Overall Score</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div> Favorable (7-8)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> Mixed (5-6)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div> Restrictive (3-4)</div>
+      </div>
+      <div class="map-container" id="mapContainer">
+        <svg viewBox="0 0 500 500" style="width:100%;height:400px;">
+          <!-- Simplified Africa outline -->
+          <path d="M200,40 Q240,30 270,45 Q310,55 330,80 Q350,70 370,85 L380,120 Q390,140 385,170 L390,200 Q395,230 390,260 L385,290 Q380,320 370,340 L360,360 Q340,390 320,410 Q300,430 280,440 Q260,450 240,445 L220,435 Q200,425 185,410 Q170,390 165,370 L155,340 Q145,310 150,280 L155,250 Q150,220 145,200 Q140,175 145,155 L155,130 Q160,110 170,95 Q180,70 190,55 Z" fill="#e5e7eb" stroke="#d1d5db" stroke-width="1"/>
+
+          <!-- Country dots -->
+          <circle class="map-dot" cx="340" cy="248" r="18" fill="#f59e0b" opacity="0.85" onclick="selectCountry('Kenya')" id="dot-Kenya"/>
+          <text class="map-label" x="340" y="232" text-anchor="middle">Kenya</text>
+
+          <circle class="map-dot" cx="308" cy="242" r="16" fill="#ef4444" opacity="0.85" onclick="selectCountry('Uganda')" id="dot-Uganda"/>
+          <text class="map-label" x="308" y="226" text-anchor="middle">Uganda</text>
+
+          <circle class="map-dot" cx="270" cy="395" r="22" fill="#10b981" opacity="0.85" onclick="selectCountry('South Africa')" id="dot-South Africa"/>
+          <text class="map-label" x="270" y="378" text-anchor="middle">S. Africa</text>
+
+          <circle class="map-dot" cx="195" cy="218" r="16" fill="#ef4444" opacity="0.85" onclick="selectCountry('Nigeria')" id="dot-Nigeria"/>
+          <text class="map-label" x="195" y="202" text-anchor="middle">Nigeria</text>
+
+          <circle class="map-dot" cx="355" cy="210" r="18" fill="#f59e0b" opacity="0.85" onclick="selectCountry('Ethiopia')" id="dot-Ethiopia"/>
+          <text class="map-label" x="355" y="194" text-anchor="middle">Ethiopia</text>
+
+          <circle class="map-dot" cx="298" cy="262" r="17" fill="#f59e0b" opacity="0.85" onclick="selectCountry('Rwanda')" id="dot-Rwanda"/>
+          <text class="map-label" x="298" y="280" text-anchor="middle">Rwanda</text>
+
+          <circle class="map-dot" cx="175" cy="238" r="16" fill="#f59e0b" opacity="0.85" onclick="selectCountry('Ghana')" id="dot-Ghana"/>
+          <text class="map-label" x="175" y="255" text-anchor="middle">Ghana</text>
+
+          <circle class="map-dot" cx="330" cy="278" r="16" fill="#ef4444" opacity="0.85" onclick="selectCountry('Tanzania')" id="dot-Tanzania"/>
+          <text class="map-label" x="330" y="296" text-anchor="middle">Tanzania</text>
+
+          <!-- Score labels inside dots -->
+          <text x="340" y="252" text-anchor="middle" fill="white" font-size="11" font-weight="700">5</text>
+          <text x="308" y="246" text-anchor="middle" fill="white" font-size="11" font-weight="700">4</text>
+          <text x="270" y="399" text-anchor="middle" fill="white" font-size="11" font-weight="700">8</text>
+          <text x="195" y="222" text-anchor="middle" fill="white" font-size="11" font-weight="700">4</text>
+          <text x="355" y="214" text-anchor="middle" fill="white" font-size="11" font-weight="700">5</text>
+          <text x="298" y="266" text-anchor="middle" fill="white" font-size="11" font-weight="700">6</text>
+          <text x="175" y="242" text-anchor="middle" fill="white" font-size="11" font-weight="700">5</text>
+          <text x="330" y="282" text-anchor="middle" fill="white" font-size="11" font-weight="700">4</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Heatmap -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> Policy & Legal Environment Matrix</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#d1fae5"></div> Yes / Legal / Accessible</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#fef3c7"></div> Partial / Limited</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#fee2e2"></div> No / Criminalized / Very Limited</div>
+      </div>
+      <div class="click-hint">Click any country row to see details below ↓</div>
+      <table class="heatmap-table">
+        <thead>
+          <tr>
+            <th class="country-header">Country</th>
+            <th>CSE in<br>Curriculum</th>
+            <th>Explicit<br>"CSE" Term</th>
+            <th>GBV<br>Laws</th>
+            <th>LGBTQ+<br>Legal</th>
+            <th>Adolescent<br>SRH Access</th>
+            <th>SRHR<br>Strategy</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr onclick="selectCountry('South Africa')" style="cursor:pointer" id="row-South Africa">
+            <td class="country-name">🇿🇦 South Africa</td>
+            <td class="c-green">Yes</td>
+            <td class="c-green">Yes (CSE)</td>
+            <td class="c-green">Yes</td>
+            <td class="c-green">Legal</td>
+            <td class="c-green">Accessible</td>
+            <td class="c-green">Yes</td>
+          </tr>
+          <tr onclick="selectCountry('Rwanda')" style="cursor:pointer" id="row-Rwanda">
+            <td class="country-name">🇷🇼 Rwanda</td>
+            <td class="c-yellow">Partial</td>
+            <td class="c-yellow">Partial</td>
+            <td class="c-green">Yes</td>
+            <td class="c-green">Legal</td>
+            <td class="c-yellow">Improving</td>
+            <td class="c-green">Yes</td>
+          </tr>
+          <tr onclick="selectCountry('Kenya')" style="cursor:pointer" id="row-Kenya">
+            <td class="country-name">🇰🇪 Kenya</td>
+            <td class="c-yellow">Partial</td>
+            <td class="c-red">No</td>
+            <td class="c-green">Yes</td>
+            <td class="c-red">Criminal.</td>
+            <td class="c-yellow">Limited</td>
+            <td class="c-green">Yes</td>
+          </tr>
+          <tr onclick="selectCountry('Ethiopia')" style="cursor:pointer" id="row-Ethiopia">
+            <td class="country-name">🇪🇹 Ethiopia</td>
+            <td class="c-yellow">Partial</td>
+            <td class="c-red">No</td>
+            <td class="c-green">Yes</td>
+            <td class="c-red">Criminal.</td>
+            <td class="c-yellow">Limited</td>
+            <td class="c-green">Yes</td>
+          </tr>
+          <tr onclick="selectCountry('Ghana')" style="cursor:pointer" id="row-Ghana">
+            <td class="country-name">🇬🇭 Ghana</td>
+            <td class="c-yellow">Partial</td>
+            <td class="c-red">No</td>
+            <td class="c-green">Yes</td>
+            <td class="c-red">Criminal.</td>
+            <td class="c-yellow">Limited</td>
+            <td class="c-yellow">Partial</td>
+          </tr>
+          <tr onclick="selectCountry('Nigeria')" style="cursor:pointer" id="row-Nigeria">
+            <td class="country-name">🇳🇬 Nigeria</td>
+            <td class="c-yellow">Partial</td>
+            <td class="c-red">No</td>
+            <td class="c-yellow">Partial</td>
+            <td class="c-red">Criminal.</td>
+            <td class="c-red">Very Ltd</td>
+            <td class="c-yellow">Partial</td>
+          </tr>
+          <tr onclick="selectCountry('Uganda')" style="cursor:pointer" id="row-Uganda">
+            <td class="country-name">🇺🇬 Uganda</td>
+            <td class="c-yellow">Partial</td>
+            <td class="c-red">No</td>
+            <td class="c-green">Yes</td>
+            <td class="c-red">Criminal.</td>
+            <td class="c-yellow">Limited</td>
+            <td class="c-green">Yes</td>
+          </tr>
+          <tr onclick="selectCountry('Tanzania')" style="cursor:pointer" id="row-Tanzania">
+            <td class="country-name">🇹🇿 Tanzania</td>
+            <td class="c-yellow">Partial</td>
+            <td class="c-red">No</td>
+            <td class="c-green">Yes</td>
+            <td class="c-red">Criminal.</td>
+            <td class="c-red">Very Ltd</td>
+            <td class="c-yellow">Partial</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Row 2: Bar Chart + Detail -->
+  <div class="grid-2">
+
+    <!-- Stacked Bar Chart -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📈</span> Composite Score: CSE Integration + Enabling Environment</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div> CSE Score (max 3)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> Enabling Env. Score (max 5)</div>
+      </div>
+      <div class="bar-chart" id="barChart">
+      </div>
+    </div>
+
+    <!-- Detail Panel -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📋</span> Country Detail</div>
+      <div class="detail-panel" id="detailPanel">
+        <p style="color:#9ca3af; text-align:center; padding-top:60px; font-size:14px;">
+          ← Click a country on the map or heatmap to see details
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sources -->
+  <div class="sources">
+    <strong>Sources & Methodology:</strong> UNESCO Education Profiles (education-profiles.org) · UNFPA Country Reports · PMC/NIH peer-reviewed literature · WHO · Guttmacher Institute · Human Dignity Trust · Wikipedia (Age of Consent in Africa; LGBTQ Rights in Africa) · National government policy documents.
+    <br><strong>Scoring:</strong> CSE Score (1-3): 3=fully integrated & mandatory, 2=partial integration, 1=absent/banned. Enabling Score (1-5): sum of favorable indicators across GBV law, LGBTQ+ legality, adolescent SRH access, SRHR strategy, and age-of-consent framework.
+    <br><strong>Limitations:</strong> Data reflects formal legal/policy status (de jure) rather than implementation quality (de facto). Country-level data may mask sub-national variation (especially Nigeria). Information current as of early 2025; some recent developments may not be captured.
+  </div>
+
+</div>
+
+<script>
+const countries = {
+  'South Africa': {
+    region: 'Southern Africa',
+    flag: '🇿🇦',
+    cse: 'Yes',
+    cseScore: 3,
+    enabling: 5,
+    overall: 8,
+    terminology: 'Life Orientation / Life Skills — explicitly referred to as CSE',
+    ageOfConsent: '16',
+    gbvLaw: 'Domestic Violence Act 1998 + Sexual Offences Act 2007',
+    lgbtq: 'Legal — same-sex marriage since 2006; constitutional protection',
+    srhAccess: 'Accessible — adolescents can access contraceptives from local health facilities',
+    srhrStrategy: 'National ASRH&R Framework Strategy + National SRHR Policy 2021',
+    notes: 'Most progressive CSE environment in Africa. CSE delivered through mandatory Life Orientation subject since 2000. Dept. of Basic Education developed scripted lesson plans in 2015 to support teacher delivery. Only African country with same-sex marriage and constitutional LGBTQ+ protections.',
+    color: '#10b981'
+  },
+  'Rwanda': {
+    region: 'East Africa',
+    flag: '🇷🇼',
+    cse: 'Partial',
+    cseScore: 2,
+    enabling: 4,
+    overall: 6,
+    terminology: 'CSE term used in UNFPA-supported programs; "reproductive health" in formal curriculum',
+    ageOfConsent: '18',
+    gbvLaw: 'Law on Prevention and Punishment of GBV (2008)',
+    lgbtq: 'Legal — homosexuality has never been criminalized in Rwanda',
+    srhAccess: 'Improving — new law (2025) lowers age of access to health services including contraceptives from 18 to 15',
+    srhrStrategy: 'UNFPA CSE Program + National SRHR Strategy',
+    notes: 'Rwanda stands out regionally: homosexuality has never been criminalized. Parliament passed the Healthcare Services Bill in 2025, lowering the age of access to contraceptives and SRH services to 15 without parental consent. CSE framework supported by UNFPA but not yet fully standalone in national curriculum.',
+    color: '#f59e0b'
+  },
+  'Kenya': {
+    region: 'East Africa',
+    flag: '🇰🇪',
+    cse: 'Partial',
+    cseScore: 2,
+    enabling: 3,
+    overall: 5,
+    terminology: 'Life Skills Education — CSE not explicitly named',
+    ageOfConsent: '18',
+    gbvLaw: 'Sexual Offences Act 2006 + Protection Against Domestic Violence Act 2015',
+    lgbtq: 'Criminalized — up to 14-21 years imprisonment',
+    srhAccess: 'Limited — supported by multiple policies but parental consent barriers persist',
+    srhrStrategy: 'Adolescent SRH Policy 2015 + National Youth Policy',
+    notes: 'CSE is part of the Life Skills curriculum, an unexaminable subject. Since most teachers focus on examinable subjects, CSE content is frequently neglected. Multiple SRH policies exist but implementation gaps remain significant. Strong NGO presence supporting CSE delivery.',
+    color: '#f59e0b'
+  },
+  'Ethiopia': {
+    region: 'East Africa',
+    flag: '🇪🇹',
+    cse: 'Partial',
+    cseScore: 2,
+    enabling: 3,
+    overall: 5,
+    terminology: 'HIV/AIDS Education, Life Skills, Reproductive Health — CSE not explicitly used',
+    ageOfConsent: '18',
+    gbvLaw: 'Criminal Code provisions on GBV + Family Law protections',
+    lgbtq: 'Criminalized — up to 3 years imprisonment',
+    srhAccess: 'Limited — improving via National Adolescent & Youth Health Strategy',
+    srhrStrategy: 'National Adolescent & Youth Health Strategy 2021-2025',
+    notes: 'CSE not explicitly named in policy documents. HIV education mandatory via 2009 Education Sector Policy. Reproductive health only available in Grades 11-12 health science stream. Pre-service teacher training on gender and life skills is mandatory. Not committed to ESA CSE commitment specifically but commits to SRH services for young people.',
+    color: '#f59e0b'
+  },
+  'Ghana': {
+    region: 'West Africa',
+    flag: '🇬🇭',
+    cse: 'Partial',
+    cseScore: 2,
+    enabling: 3,
+    overall: 5,
+    terminology: 'Social Studies, Integrated Science, Management in Living — CSE not explicitly used',
+    ageOfConsent: '16',
+    gbvLaw: 'Domestic Violence Act 2007',
+    lgbtq: 'Criminalized (male only) — up to 3 years imprisonment',
+    srhAccess: 'Limited — social stigma and access barriers for adolescents',
+    srhrStrategy: 'Partial — CSE topics integrated in curriculum but no standalone SRHR strategy',
+    notes: 'CSE topics previously integrated into compulsory Social Studies and Integrated Science. "Management in Living" subject covers CSE but is popular mainly with girls, limiting boys\' access. Strong community resistance to explicit CSE. UNFPA leads out-of-school CSE programming since 2019.',
+    color: '#f59e0b'
+  },
+  'Nigeria': {
+    region: 'West Africa',
+    flag: '🇳🇬',
+    cse: 'Partial',
+    cseScore: 2,
+    enabling: 2,
+    overall: 4,
+    terminology: 'Family Life and HIV Education (FLHE)',
+    ageOfConsent: '18 (varies by state — Child Rights Act adopted in 24/36 states)',
+    gbvLaw: 'Violence Against Persons (Prohibition) Act 2015 — adopted in limited states only',
+    lgbtq: 'Criminalized — 14 years (south) / death penalty (north, Sharia); Same-Sex Marriage Prohibition Act 2014',
+    srhAccess: 'Very Limited — legal, social, and religious barriers significant',
+    srhrStrategy: 'FLHE Curriculum (national but unevenly implemented)',
+    notes: 'FLHE curriculum developed by NERDC and adopted nationally, but implementation varies drastically by state. Lagos and Kano had more success due to capable organizational structures. Federal structure allows state-level adaptation but also creates inconsistency. The 2014 Same-Sex Marriage Prohibition Act also criminalizes LGBTQ+ advocacy and support.',
+    color: '#ef4444'
+  },
+  'Uganda': {
+    region: 'East Africa',
+    flag: '🇺🇬',
+    cse: 'Partial',
+    cseScore: 2,
+    enabling: 2,
+    overall: 4,
+    terminology: 'Sexuality Education / Life Education — centered on abstinence and religious values',
+    ageOfConsent: '18',
+    gbvLaw: 'Domestic Violence Act 2010 + Penal Code provisions',
+    lgbtq: 'Criminalized — Anti-Homosexuality Act 2023; death penalty for "aggravated homosexuality"',
+    srhAccess: 'Limited — restrictive policies despite policy frameworks',
+    srhrStrategy: 'National Sexuality Education Framework 2018',
+    notes: 'Parliament banned CSE in 2016 after discovery of SRH books covering sexual orientation. The 2018 National Sexuality Education Framework restored sexuality education but is centered around religious/cultural values and emphasizes abstinence. Framework lists "deviant sexual behaviours" as a topic. 2021 High Court ordered the Education Ministry to implement CSE policy. Anti-Homosexuality Act 2023 is among the world\'s harshest.',
+    color: '#ef4444'
+  },
+  'Tanzania': {
+    region: 'East Africa',
+    flag: '🇹🇿',
+    cse: 'Partial',
+    cseScore: 2,
+    enabling: 2,
+    overall: 4,
+    terminology: 'Reproductive Health / HIV Prevention / Life Skills — abstinence-focused',
+    ageOfConsent: '18',
+    gbvLaw: 'Sexual Offences Special Provisions Act 1998',
+    lgbtq: 'Criminalized — up to life imprisonment',
+    srhAccess: 'Very Limited — restrictive policies; history of expelling pregnant students',
+    srhrStrategy: 'Partial — integrated into subjects but abstinence-focused, no standalone strategy',
+    notes: 'CSE is integrated into various subjects across primary and secondary education. Strong emphasis on abstinence and HIV/STI prevention through "responsible behaviour" approach. Tanzania has had highly restrictive adolescent SRH policies, including the expulsion of pregnant girls from school (policy partially reversed in recent years). Life imprisonment possible for same-sex relations.',
+    color: '#ef4444'
+  }
+};
+
+// Sorted by overall score
+const sortedCountries = Object.entries(countries).sort((a,b) => b[1].overall - a[1].overall);
+
+// Render Bar Chart
+function renderBars() {
+  const container = document.getElementById('barChart');
+  const maxScore = 8;
+  container.innerHTML = sortedCountries.map(([name, c]) => {
+    const cseWidth = (c.cseScore / maxScore) * 100;
+    const enabWidth = (c.enabling / maxScore) * 100;
+    return `
+      <div class="bar-row" id="bar-${name}" onclick="selectCountry('${name}')" style="cursor:pointer">
+        <div class="bar-label">${c.flag} ${name === 'South Africa' ? 'S. Africa' : name}</div>
+        <div class="bar-container">
+          <div class="bar-segment bar-cse" style="width:${cseWidth}%">${c.cseScore}</div>
+          <div class="bar-segment bar-enabling" style="width:${enabWidth}%">${c.enabling}</div>
+        </div>
+        <div class="bar-score">${c.overall}/8</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// Select Country
+function selectCountry(name) {
+  const c = countries[name];
+  if (!c) return;
+
+  // Update detail panel
+  document.getElementById('detailPanel').innerHTML = `
+    <h3>${c.flag} ${name}</h3>
+    <div class="region-tag">${c.region} · Overall Score: <strong>${c.overall}/8</strong> (CSE: ${c.cseScore}/3 + Enabling: ${c.enabling}/5)</div>
+    <div class="detail-grid">
+      <div class="detail-item">
+        <div class="label">CSE in Curriculum</div>
+        <div class="value">${c.cse}</div>
+      </div>
+      <div class="detail-item">
+        <div class="label">CSE Terminology Used</div>
+        <div class="value">${c.terminology}</div>
+      </div>
+      <div class="detail-item">
+        <div class="label">Age of Consent</div>
+        <div class="value">${c.ageOfConsent}</div>
+      </div>
+      <div class="detail-item">
+        <div class="label">GBV Legislation</div>
+        <div class="value">${c.gbvLaw}</div>
+      </div>
+      <div class="detail-item">
+        <div class="label">LGBTQ+ Legal Context</div>
+        <div class="value">${c.lgbtq}</div>
+      </div>
+      <div class="detail-item">
+        <div class="label">Adolescent SRH Access</div>
+        <div class="value">${c.srhAccess}</div>
+      </div>
+      <div class="detail-item" style="grid-column: span 2">
+        <div class="label">National SRHR Strategy</div>
+        <div class="value">${c.srhrStrategy}</div>
+      </div>
+    </div>
+    <div class="detail-notes">
+      <strong>📝 Key Notes:</strong> ${c.notes}
+    </div>
+  `;
+
+  // Highlight active row in heatmap
+  document.querySelectorAll('.heatmap-table tbody tr').forEach(tr => tr.classList.remove('active'));
+  const row = document.getElementById(`row-${name}`);
+  if (row) row.classList.add('active');
+
+  // Highlight active bar
+  document.querySelectorAll('.bar-row').forEach(br => br.classList.remove('active'));
+  const bar = document.getElementById(`bar-${name}`);
+  if (bar) bar.classList.add('active');
+
+  // Highlight map dot
+  document.querySelectorAll('.map-dot').forEach(dot => {
+    dot.setAttribute('stroke', 'none');
+    dot.setAttribute('stroke-width', '0');
+  });
+  const dot = document.getElementById(`dot-${name}`);
+  if (dot) {
+    dot.setAttribute('stroke', '#1a1a2e');
+    dot.setAttribute('stroke-width', '3');
+  }
+}
+
+// Initialize
+renderBars();
+selectCountry('South Africa');
+</script>
+
+</body>
+</html>
