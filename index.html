@@ -1,484 +1,545 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CSE Policy & Legal Environment Dashboard</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSE Policy & Legal Environment — 8 African Countries</title>
+  <meta name="description" content="Interactive dashboard mapping the policy and legal environment for Comprehensive Sexuality Education across 8 African countries.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23207B6A'/><text x='16' y='21' text-anchor='middle' fill='%23DBFE0C' font-size='14' font-weight='bold' font-family='sans-serif'>C</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:ital,wght@0,300;0,400;0,600;0,700;1,300&display=swap" rel="stylesheet">
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+/* ================================================
+   CSE Dashboard — Design System
+   Adapted from CHAMP-WRI editorial style
+   ================================================ */
+:root {
+  --dark-green: #163331;
+  --navy: #263A6A;
+  --teal: #207B6A;
+  --neon-green: #DBFE0C;
+  --light-mint: #B4DFCE;
+  --orange: #CF4800;
+  --blue-teal: #5AA0A9;
+  --white: #FFFFFF;
+  --black: #000000;
+  --dark-deep: #0b1a18;
+  --surface-light: #f2f5f4;
+  --surface-off: #f8faf9;
+  --surface-elevated: rgba(255,255,255,0.04);
+  --text-dim: rgba(255,255,255,0.45);
+  --text-muted: #6b8280;
+  --border-glass: rgba(255,255,255,0.08);
+  --border-light: rgba(22,51,49,0.06);
+  --font-primary: 'Barlow', sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', sans-serif;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 20px rgba(0,0,0,0.08);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.12);
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 100px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: 200ms var(--ease-out);
+  --transition: 400ms var(--ease-out);
+  --transition-slow: 700ms var(--ease-out);
+  --max-width: 1200px;
+  --nav-height: 64px;
 
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  /* CSE-specific semantic colors */
+  --color-favorable: #207B6A;
+  --color-partial: #D4A843;
+  --color-restrictive: #C0392B;
+  --color-favorable-bg: rgba(32,123,106,0.12);
+  --color-partial-bg: rgba(212,168,67,0.12);
+  --color-restrictive-bg: rgba(192,57,43,0.12);
+}
 
-  body {
-    font-family: 'Inter', -apple-system, sans-serif;
-    background: #f0f2f5;
-    color: #1a1a2e;
-    line-height: 1.5;
-  }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font-primary);
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--black);
+  background: var(--white);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+body.sidebar-open { overflow: hidden; }
+img, svg { max-width: 100%; height: auto; display: block; }
+ul, ol { list-style: none; }
+a { color: inherit; text-decoration: none; transition: color var(--transition); }
+button { font-family: var(--font-primary); cursor: pointer; border: none; background: none; }
+h1, h2, h3, h4, h5, h6 { font-weight: 700; line-height: 1.2; }
+h1 { font-family: var(--font-display); font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 800; text-transform: uppercase; letter-spacing: -0.03em; }
+h2 { font-family: var(--font-display); font-size: clamp(1.75rem, 3.5vw, 2.75rem); font-weight: 700; text-transform: uppercase; letter-spacing: -0.02em; margin-bottom: 40px; }
+h3 { font-size: 1.35rem; letter-spacing: -0.01em; margin-bottom: 12px; }
 
-  .dashboard {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 24px;
-  }
+/* Grain Overlay */
+.grain-overlay {
+  position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: 0.012;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
 
-  /* Header */
-  .header {
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-    color: white;
-    padding: 32px 40px;
-    border-radius: 16px;
-    margin-bottom: 24px;
-    position: relative;
-    overflow: hidden;
-  }
-  .header::after {
-    content: '';
-    position: absolute;
-    top: -50%;
-    right: -10%;
-    width: 300px;
-    height: 300px;
-    background: rgba(255,255,255,0.03);
-    border-radius: 50%;
-  }
-  .header h1 {
-    font-size: 26px;
-    font-weight: 700;
-    margin-bottom: 8px;
-    letter-spacing: -0.5px;
-  }
-  .header p {
-    font-size: 14px;
-    opacity: 0.8;
-    font-weight: 300;
-    max-width: 700px;
-  }
-  .header .subtitle {
-    display: flex;
-    gap: 24px;
-    margin-top: 16px;
-    flex-wrap: wrap;
-  }
-  .header .subtitle span {
-    font-size: 12px;
-    background: rgba(255,255,255,0.1);
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-weight: 400;
-  }
+.container { width: 100%; max-width: var(--max-width); margin: 0 auto; padding: 0 24px; }
+.section { padding: 80px 0; position: relative; }
 
-  /* Grid */
-  .grid-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
-    margin-bottom: 24px;
-  }
-  .grid-full {
-    margin-bottom: 24px;
-  }
+/* Section Labels */
+.section-label {
+  display: block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.15em;
+  text-transform: uppercase; color: var(--teal); margin-bottom: 12px;
+  position: relative; padding-left: 20px;
+}
+.section-label::before {
+  content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 12px; height: 1.5px; background: var(--teal);
+}
 
-  /* Cards */
-  .card {
-    background: white;
-    border-radius: 14px;
-    padding: 28px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
-    transition: box-shadow 0.2s;
-  }
-  .card:hover {
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.06);
-  }
-  .card-title {
-    font-size: 14px;
-    font-weight: 600;
-    color: #6b7280;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    margin-bottom: 20px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .card-title .icon {
-    font-size: 16px;
-  }
+/* Animations */
+@keyframes heroReveal { from { opacity:0; transform:translateY(40px); } to { opacity:1; transform:none; } }
+@keyframes fadeInUp { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:none; } }
+.fade-in { opacity: 0; transform: translateY(24px); transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out); }
+.fade-in.is-visible { opacity: 1; transform: none; }
+.stagger-1 { transition-delay: 0.1s; }
+.stagger-2 { transition-delay: 0.2s; }
+.stagger-3 { transition-delay: 0.3s; }
+.stagger-4 { transition-delay: 0.4s; }
 
-  /* Legend */
-  .legend {
-    display: flex;
-    gap: 16px;
-    margin-bottom: 16px;
-    flex-wrap: wrap;
-  }
-  .legend-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: #6b7280;
-  }
-  .legend-dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
-  }
+/* ================================================
+   NAVIGATION
+   ================================================ */
+.site-header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  background: rgba(14,34,32,0.85); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.site-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  max-width: var(--max-width); margin: 0 auto; padding: 0 24px; height: var(--nav-height);
+}
+.nav-logo {
+  font-family: var(--font-display); font-size: 1.5rem; font-weight: 800;
+  color: var(--white); letter-spacing: 2px; text-transform: uppercase;
+}
+.nav-logo .accent { color: var(--neon-green); }
+.nav-links { display: flex; align-items: center; gap: 4px; }
+.nav-links a {
+  color: rgba(255,255,255,0.65); font-size: 0.8125rem; font-weight: 600;
+  padding: 8px 14px; border-radius: var(--radius-pill); transition: all var(--transition-fast);
+  letter-spacing: 0.02em; text-transform: uppercase;
+}
+.nav-links a:hover { color: var(--white); background: rgba(255,255,255,0.06); }
+.nav-links a.is-active { color: var(--neon-green); background: rgba(219,254,12,0.08); }
 
-  /* Heatmap */
-  .heatmap-table {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 3px;
-  }
-  .heatmap-table th {
-    font-size: 11px;
-    font-weight: 600;
-    color: #6b7280;
-    padding: 8px 6px;
-    text-align: center;
-    vertical-align: bottom;
-  }
-  .heatmap-table th.country-header {
-    text-align: left;
-    min-width: 110px;
-  }
-  .heatmap-table td {
-    text-align: center;
-    padding: 10px 6px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: transform 0.15s, box-shadow 0.15s;
-    position: relative;
-  }
-  .heatmap-table td:hover {
-    transform: scale(1.05);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-    z-index: 2;
-  }
-  .heatmap-table td.country-name {
-    text-align: left;
-    font-weight: 600;
-    font-size: 13px;
-    color: #1a1a2e;
-    background: transparent !important;
-    cursor: default;
-  }
-  .heatmap-table td.country-name:hover {
-    transform: none;
-    box-shadow: none;
-  }
+/* ================================================
+   HERO
+   ================================================ */
+.hero {
+  position: relative; min-height: 65vh; display: flex; align-items: center; justify-content: center;
+  padding: calc(var(--nav-height) + 40px) 0 60px;
+  background: linear-gradient(180deg, #0b1a18 0%, #163331 100%); overflow: hidden;
+}
+.hero::before {
+  content: ''; position: absolute; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 200px 200px; opacity: 0.012; pointer-events: none; z-index: 1;
+}
+.hero-decor { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+.hero-ring {
+  position: absolute; border-radius: 50%; border: 1px solid rgba(32,123,106,0.04);
+  top: -15%; right: -10%; width: 700px; height: 700px;
+}
+.hero-content { position: relative; z-index: 2; text-align: center; max-width: 900px; margin: 0 auto; }
+.hero-anim { opacity: 0; animation: heroReveal 0.8s var(--ease-out) forwards; }
+.hero-anim-1 { animation-delay: 0.2s; }
+.hero-anim-2 { animation-delay: 0.5s; }
+.hero-anim-3 { animation-delay: 0.8s; }
+.hero-anim-4 { animation-delay: 1.1s; }
+.hero-label {
+  display: inline-block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--neon-green); margin-bottom: 20px;
+}
+.hero h1 { color: var(--white); margin-bottom: 20px; line-height: 0.95; }
+.hero h1 .accent { color: var(--neon-green); }
+.hero-subtitle {
+  color: rgba(255,255,255,0.55); font-size: clamp(1rem, 1.8vw, 1.2rem);
+  font-weight: 400; max-width: 650px; margin: 0 auto 48px; line-height: 1.65;
+}
 
-  /* Colors */
-  .c-green { background: #d1fae5; color: #065f46; }
-  .c-yellow { background: #fef3c7; color: #92400e; }
-  .c-red { background: #fee2e2; color: #991b1b; }
-  .c-green-dark { background: #6ee7b7; color: #064e3b; }
-  .c-orange { background: #fed7aa; color: #9a3412; }
+/* Hero Stats */
+.hero-stats {
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 16px;
+  max-width: 800px; margin: 0 auto 48px;
+}
+.stat-card {
+  text-align: center; padding: 24px 12px; background: var(--surface-elevated);
+  border-radius: var(--radius-lg); border: 1px solid var(--border-glass);
+  backdrop-filter: blur(10px); transition: all var(--transition);
+}
+.stat-card:hover { background: rgba(255,255,255,0.06); border-color: rgba(219,254,12,0.15); transform: translateY(-2px); }
+.stat-number {
+  font-family: var(--font-display); font-size: clamp(2.25rem, 4vw, 3.5rem);
+  font-weight: 800; line-height: 1; margin-bottom: 8px;
+}
+.stat-number.green { color: var(--neon-green); }
+.stat-number.amber { color: var(--color-partial); }
+.stat-number.red { color: #e74c3c; }
+.stat-number.teal { color: var(--light-mint); }
+.stat-label { font-size: 0.7rem; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; line-height: 1.4; }
 
-  /* Bar Chart */
-  .bar-chart {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .bar-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .bar-label {
-    width: 100px;
-    font-size: 13px;
-    font-weight: 500;
-    text-align: right;
-    flex-shrink: 0;
-  }
-  .bar-container {
-    flex: 1;
-    height: 32px;
-    background: #f3f4f6;
-    border-radius: 8px;
-    overflow: hidden;
-    display: flex;
-    position: relative;
-  }
-  .bar-segment {
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    font-weight: 600;
-    color: white;
-    transition: width 0.6s ease;
-  }
-  .bar-cse { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
-  .bar-enabling { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
-  .bar-score {
-    width: 36px;
-    text-align: center;
-    font-size: 14px;
-    font-weight: 700;
-    color: #1a1a2e;
-    flex-shrink: 0;
-  }
+.hero-cta {
+  display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px;
+  font-size: 0.875rem; font-weight: 700; border-radius: var(--radius-pill);
+  color: var(--white); border: 1.5px solid rgba(255,255,255,0.2);
+  transition: all var(--transition); text-transform: uppercase; letter-spacing: 0.02em;
+}
+.hero-cta:hover { border-color: var(--white); background: rgba(255,255,255,0.06); transform: translateY(-2px); }
 
-  /* Country Detail */
-  .detail-panel {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 20px;
-    min-height: 200px;
-    transition: all 0.3s;
-  }
-  .detail-panel h3 {
-    font-size: 18px;
-    font-weight: 700;
-    margin-bottom: 4px;
-    color: #1a1a2e;
-  }
-  .detail-panel .region-tag {
-    font-size: 12px;
-    color: #6b7280;
-    margin-bottom: 16px;
-  }
-  .detail-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-  .detail-item {
-    background: white;
-    padding: 12px;
-    border-radius: 8px;
-    border: 1px solid #e5e7eb;
-  }
-  .detail-item .label {
-    font-size: 10px;
-    font-weight: 600;
-    color: #9ca3af;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 4px;
-  }
-  .detail-item .value {
-    font-size: 13px;
-    font-weight: 500;
-    color: #1a1a2e;
-  }
-  .detail-notes {
-    margin-top: 12px;
-    padding: 12px;
-    background: #fffbeb;
-    border-radius: 8px;
-    border-left: 3px solid #f59e0b;
-    font-size: 12px;
-    color: #92400e;
-    line-height: 1.6;
-  }
+/* ================================================
+   MAP SECTION
+   ================================================ */
+.map-section {
+  padding: 80px 0;
+  background: linear-gradient(180deg, #ffffff 0%, var(--surface-off) 40%, var(--surface-off) 60%, #ffffff 100%);
+}
+.map-section h2 { color: var(--dark-green); text-align: left; }
 
-  /* Map SVG */
-  .map-container {
-    position: relative;
-    width: 100%;
-    min-height: 420px;
-  }
-  .map-dot {
-    cursor: pointer;
-    transition: r 0.2s, opacity 0.2s;
-  }
-  .map-dot:hover {
-    opacity: 0.8;
-  }
-  .map-label {
-    font-size: 11px;
-    font-weight: 600;
-    fill: #1a1a2e;
-    pointer-events: none;
-  }
-  .map-tooltip {
-    position: absolute;
-    background: #1a1a2e;
-    color: white;
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 12px;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.15s;
-    z-index: 10;
-    white-space: nowrap;
-  }
+/* Dimension filter tabs */
+.dim-tabs {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 28px;
+}
+.dim-tab {
+  padding: 8px 18px; font-size: 0.8125rem; font-weight: 600; color: var(--dark-green);
+  background: var(--surface-light); border-radius: var(--radius-pill); cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.dim-tab:hover { background: var(--surface-off); color: var(--teal); }
+.dim-tab.is-active { background: var(--dark-green); color: var(--neon-green); }
 
-  /* Key Findings */
-  .findings {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    margin-bottom: 24px;
-  }
-  .finding-card {
-    background: white;
-    border-radius: 12px;
-    padding: 20px;
-    text-align: center;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-  }
-  .finding-number {
-    font-size: 36px;
-    font-weight: 700;
-    margin-bottom: 4px;
-  }
-  .finding-label {
-    font-size: 12px;
-    color: #6b7280;
-    font-weight: 500;
-  }
-  .fn-blue { color: #3b82f6; }
-  .fn-green { color: #10b981; }
-  .fn-amber { color: #f59e0b; }
-  .fn-red { color: #ef4444; }
+/* Map container */
+#map-container {
+  position: relative; width: 100%; min-height: 420px; border-radius: var(--radius-lg);
+  overflow: hidden; background: var(--white); border: 1px solid var(--border-light);
+}
+#map-loading {
+  display: flex; align-items: center; justify-content: center; min-height: 420px;
+  color: var(--teal); font-weight: 600; font-size: 0.875rem; letter-spacing: 0.05em; text-transform: uppercase;
+}
+#map-tooltip {
+  position: absolute; pointer-events: none; background: var(--dark-green); color: var(--white);
+  padding: 10px 16px; border-radius: var(--radius-md); font-size: 0.8125rem; font-weight: 600;
+  opacity: 0; transition: opacity 150ms ease; z-index: 10; white-space: nowrap;
+  box-shadow: var(--shadow-md); letter-spacing: 0.03em; max-width: 280px;
+}
+#map-tooltip.is-visible { opacity: 1; }
+#map-tooltip .tt-country { font-size: 0.9375rem; font-weight: 700; margin-bottom: 4px; }
+#map-tooltip .tt-detail { font-size: 0.75rem; font-weight: 400; color: rgba(255,255,255,0.7); line-height: 1.4; }
+#map-tooltip .tt-badge {
+  display: inline-block; padding: 2px 8px; border-radius: var(--radius-sm); font-size: 0.6875rem;
+  font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px;
+}
+.tt-favorable { background: rgba(32,123,106,0.3); color: #a7f3d0; }
+.tt-partial { background: rgba(212,168,67,0.3); color: #fde68a; }
+.tt-restrictive { background: rgba(192,57,43,0.3); color: #fca5a5; }
 
-  /* Sources */
-  .sources {
-    background: white;
-    border-radius: 14px;
-    padding: 24px 28px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-    font-size: 12px;
-    color: #6b7280;
-    line-height: 1.8;
-  }
-  .sources strong {
-    color: #374151;
-  }
+.map-legend {
+  display: flex; gap: 24px; justify-content: center; margin-top: 20px;
+  font-size: 0.8125rem; color: var(--text-muted); font-weight: 600;
+}
+.legend-item { display: flex; align-items: center; gap: 8px; }
+.legend-swatch { width: 14px; height: 14px; border-radius: 50%; }
 
-  /* Active country highlight */
-  .bar-row.active .bar-label { color: #3b82f6; }
-  .heatmap-table tr.active td.country-name { color: #3b82f6; }
+.world-map-svg path.country {
+  transition: fill var(--transition-fast), opacity var(--transition);
+  cursor: default;
+}
+.world-map-svg path.country.is-target { cursor: pointer; }
+.world-map-svg path.country.is-target:hover { filter: brightness(1.15); }
 
-  /* Responsive */
-  @media (max-width: 900px) {
-    .grid-2 { grid-template-columns: 1fr; }
-    .findings { grid-template-columns: repeat(2, 1fr); }
-    .detail-grid { grid-template-columns: 1fr; }
-  }
+/* ================================================
+   SIDEBAR
+   ================================================ */
+#sidebar-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(4px); z-index: 998;
+}
+#sidebar-overlay.is-visible { display: block; }
 
-  .click-hint {
-    font-size: 11px;
-    color: #9ca3af;
-    font-style: italic;
-    margin-bottom: 12px;
-  }
+#country-sidebar {
+  position: fixed; top: 0; right: -460px; width: 440px; height: 100vh;
+  background: var(--white); z-index: 999; overflow-y: auto;
+  box-shadow: -8px 0 40px rgba(0,0,0,0.15); transition: right 0.4s var(--ease-out);
+  padding: 0;
+}
+#country-sidebar.is-open { right: 0; }
+
+.sidebar-header {
+  position: sticky; top: 0; background: var(--dark-green); color: var(--white);
+  padding: 28px 32px 24px; z-index: 2;
+}
+.sidebar-header h2 { font-family: var(--font-display); font-size: 1.75rem; text-transform: uppercase; margin-bottom: 4px; }
+.sidebar-header .region-tag {
+  font-size: 0.75rem; font-weight: 600; color: var(--neon-green);
+  text-transform: uppercase; letter-spacing: 0.1em;
+}
+.sidebar-close {
+  position: absolute; top: 24px; right: 24px; width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  color: rgba(255,255,255,0.6); font-size: 1.25rem; border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+.sidebar-close:hover { color: var(--white); background: rgba(255,255,255,0.1); }
+
+.sidebar-score {
+  display: flex; gap: 12px; padding: 20px 32px; border-bottom: 1px solid var(--border-light);
+}
+.score-pill {
+  flex: 1; text-align: center; padding: 14px 8px; border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+}
+.score-pill .score-val {
+  font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; line-height: 1;
+}
+.score-pill .score-lbl { font-size: 0.6875rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 4px; }
+
+.sidebar-section { padding: 20px 32px; border-bottom: 1px solid var(--border-light); }
+.sidebar-section h3 {
+  font-size: 0.6875rem; font-weight: 700; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 10px;
+}
+.sidebar-section .value { font-size: 0.9375rem; font-weight: 500; color: var(--dark-green); line-height: 1.55; }
+
+.sidebar-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.sidebar-grid .item { }
+.sidebar-grid .item .label {
+  font-size: 0.625rem; font-weight: 700; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px;
+}
+.sidebar-grid .item .val { font-size: 0.875rem; font-weight: 500; color: var(--dark-green); line-height: 1.5; }
+
+.sidebar-notes {
+  margin: 20px 32px; padding: 16px; background: rgba(212,168,67,0.08);
+  border-radius: var(--radius-md); border-left: 3px solid var(--color-partial);
+  font-size: 0.8125rem; color: #78570a; line-height: 1.65;
+}
+
+/* Status badges in sidebar */
+.status-badge {
+  display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill);
+  font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+}
+.sb-favorable { background: var(--color-favorable-bg); color: var(--color-favorable); }
+.sb-partial { background: var(--color-partial-bg); color: #b8860b; }
+.sb-restrictive { background: var(--color-restrictive-bg); color: var(--color-restrictive); }
+
+/* ================================================
+   HEATMAP SECTION
+   ================================================ */
+.heatmap-section {
+  padding: 80px 0; background: var(--white);
+}
+.heatmap-section h2 { color: var(--dark-green); }
+
+.heatmap-table {
+  width: 100%; border-collapse: separate; border-spacing: 4px;
+  border-radius: var(--radius-lg); overflow: hidden;
+}
+.heatmap-table thead th {
+  background: var(--dark-green); color: var(--white); font-size: 0.6875rem;
+  font-weight: 700; padding: 14px 10px; text-align: center; text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.heatmap-table thead th:first-child { text-align: left; border-radius: var(--radius-md) 0 0 0; min-width: 130px; }
+.heatmap-table thead th:last-child { border-radius: 0 var(--radius-md) 0 0; }
+
+.heatmap-table tbody tr { cursor: pointer; transition: all var(--transition-fast); }
+.heatmap-table tbody tr:hover { transform: scale(1.005); }
+.heatmap-table tbody tr.is-active td:first-child { color: var(--teal); }
+
+.heatmap-table td {
+  text-align: center; padding: 12px 8px; border-radius: var(--radius-sm);
+  font-size: 0.75rem; font-weight: 600; transition: transform var(--transition-fast);
+}
+.heatmap-table td:first-child {
+  text-align: left; font-size: 0.875rem; font-weight: 700; color: var(--dark-green);
+  background: transparent !important; padding-left: 16px;
+}
+.heatmap-table td:hover:not(:first-child) { transform: scale(1.06); z-index: 2; }
+
+.cell-yes { background: var(--color-favorable-bg); color: var(--color-favorable); }
+.cell-partial { background: var(--color-partial-bg); color: #b8860b; }
+.cell-no { background: var(--color-restrictive-bg); color: var(--color-restrictive); }
+
+/* ================================================
+   BAR CHART SECTION
+   ================================================ */
+.chart-section { padding: 60px 0 80px; background: var(--surface-off); }
+.chart-section h2 { color: var(--dark-green); }
+
+.bar-chart { max-width: 700px; }
+.bar-row {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 14px;
+  cursor: pointer; padding: 4px 0; border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+.bar-row:hover { background: rgba(32,123,106,0.04); }
+.bar-label { width: 110px; font-size: 0.875rem; font-weight: 600; text-align: right; flex-shrink: 0; color: var(--dark-green); }
+.bar-track { flex: 1; height: 28px; background: rgba(22,51,49,0.04); border-radius: var(--radius-md); overflow: hidden; display: flex; }
+.bar-fill-cse {
+  height: 100%; display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; font-weight: 700; color: var(--white); background: var(--teal);
+  border-radius: var(--radius-md) 0 0 var(--radius-md); transition: width 0.8s var(--ease-out);
+}
+.bar-fill-env {
+  height: 100%; display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; font-weight: 700; color: var(--dark-green); background: var(--neon-green);
+  transition: width 0.8s var(--ease-out);
+}
+.bar-score-total {
+  width: 44px; text-align: center; font-family: var(--font-display);
+  font-size: 1.1rem; font-weight: 800; color: var(--dark-green); flex-shrink: 0;
+}
+
+.chart-legend {
+  display: flex; gap: 20px; margin-bottom: 28px;
+  font-size: 0.8125rem; color: var(--text-muted); font-weight: 600;
+}
+.chart-legend-item { display: flex; align-items: center; gap: 8px; }
+.chart-legend-swatch { width: 14px; height: 14px; border-radius: var(--radius-sm); }
+
+/* ================================================
+   SOURCES / FOOTER
+   ================================================ */
+.sources-section {
+  padding: 48px 0; border-top: 1px solid var(--border-light);
+  font-size: 0.8125rem; color: var(--text-muted); line-height: 1.8;
+}
+.sources-section strong { color: var(--dark-green); }
+
+/* ================================================
+   RESPONSIVE
+   ================================================ */
+@media (max-width: 768px) {
+  .hero-stats { grid-template-columns: repeat(2, 1fr); }
+  .nav-links { display: none; }
+  #country-sidebar { width: 100%; right: -100%; }
+  .sidebar-grid { grid-template-columns: 1fr; }
+  .heatmap-table { font-size: 0.7rem; }
+  .heatmap-table td { padding: 8px 4px; }
+  .bar-label { width: 80px; font-size: 0.75rem; }
+}
 </style>
 </head>
 <body>
 
-<div class="dashboard">
+<div class="grain-overlay" aria-hidden="true"></div>
 
-  <!-- Header -->
-  <div class="header">
-    <h1>CSE Policy & Legal Environment Dashboard</h1>
-    <p>Mapping the policy landscape for Comprehensive Sexuality Education across 8 African countries — examining curriculum integration, legal frameworks, and enabling environment for adolescent SRHR.</p>
-    <div class="subtitle">
-      <span>📊 8 Countries</span>
-      <span>📐 6 Dimensions</span>
-      <span>🗓 Data as of 2025</span>
-      <span>🌍 East, West & Southern Africa</span>
-    </div>
+<!-- Sidebar Overlay -->
+<div id="sidebar-overlay" aria-hidden="true"></div>
+
+<!-- Country Sidebar -->
+<aside id="country-sidebar" role="dialog" aria-label="Country details" aria-hidden="true">
+  <div class="sidebar-header">
+    <h2 id="sb-name">Country</h2>
+    <div class="region-tag" id="sb-region">Region</div>
+    <button class="sidebar-close" id="sidebar-close" aria-label="Close sidebar">&#10005;</button>
   </div>
+  <div class="sidebar-score" id="sb-scores"></div>
+  <div id="sb-content"></div>
+</aside>
 
-  <!-- Key Findings -->
-  <div class="findings">
-    <div class="finding-card">
-      <div class="finding-number fn-green">1/8</div>
-      <div class="finding-label">Fully Integrated CSE<br>(South Africa only)</div>
+<!-- Nav -->
+<header class="site-header">
+  <nav class="site-nav">
+    <a href="#" class="nav-logo">CSE <span class="accent">Dashboard</span></a>
+    <div class="nav-links">
+      <a href="#map-section" class="is-active">Map</a>
+      <a href="#heatmap-section">Matrix</a>
+      <a href="#chart-section">Scores</a>
+      <a href="#sources">Sources</a>
     </div>
-    <div class="finding-card">
-      <div class="finding-number fn-amber">7/8</div>
-      <div class="finding-label">Partial CSE Integration<br>(reframed as Life Skills / HIV Ed)</div>
-    </div>
-    <div class="finding-card">
-      <div class="finding-number fn-red">6/8</div>
-      <div class="finding-label">Criminalize<br>Same-Sex Relations</div>
-    </div>
-    <div class="finding-card">
-      <div class="finding-number fn-blue">8/8</div>
-      <div class="finding-label">Have GBV-Related<br>Legislation</div>
-    </div>
-  </div>
+  </nav>
+</header>
 
-  <!-- Row 1: Map + Heatmap -->
-  <div class="grid-2">
+<main>
 
-    <!-- Map -->
-    <div class="card">
-      <div class="card-title"><span class="icon">🗺️</span> Geographic Overview — Overall Score</div>
-      <div class="legend">
-        <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div> Favorable (7-8)</div>
-        <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> Mixed (5-6)</div>
-        <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div> Restrictive (3-4)</div>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-decor" aria-hidden="true"><div class="hero-ring"></div></div>
+    <div class="container hero-content">
+      <div class="hero-anim hero-anim-1">
+        <span class="hero-label">Policy & Legal Environment Analysis · 8 Countries</span>
       </div>
-      <div class="map-container" id="mapContainer">
-        <svg viewBox="0 0 500 500" style="width:100%;height:400px;">
-          <!-- Simplified Africa outline -->
-          <path d="M200,40 Q240,30 270,45 Q310,55 330,80 Q350,70 370,85 L380,120 Q390,140 385,170 L390,200 Q395,230 390,260 L385,290 Q380,320 370,340 L360,360 Q340,390 320,410 Q300,430 280,440 Q260,450 240,445 L220,435 Q200,425 185,410 Q170,390 165,370 L155,340 Q145,310 150,280 L155,250 Q150,220 145,200 Q140,175 145,155 L155,130 Q160,110 170,95 Q180,70 190,55 Z" fill="#e5e7eb" stroke="#d1d5db" stroke-width="1"/>
-
-          <!-- Country dots -->
-          <circle class="map-dot" cx="340" cy="248" r="18" fill="#f59e0b" opacity="0.85" onclick="selectCountry('Kenya')" id="dot-Kenya"/>
-          <text class="map-label" x="340" y="232" text-anchor="middle">Kenya</text>
-
-          <circle class="map-dot" cx="308" cy="242" r="16" fill="#ef4444" opacity="0.85" onclick="selectCountry('Uganda')" id="dot-Uganda"/>
-          <text class="map-label" x="308" y="226" text-anchor="middle">Uganda</text>
-
-          <circle class="map-dot" cx="270" cy="395" r="22" fill="#10b981" opacity="0.85" onclick="selectCountry('South Africa')" id="dot-South Africa"/>
-          <text class="map-label" x="270" y="378" text-anchor="middle">S. Africa</text>
-
-          <circle class="map-dot" cx="195" cy="218" r="16" fill="#ef4444" opacity="0.85" onclick="selectCountry('Nigeria')" id="dot-Nigeria"/>
-          <text class="map-label" x="195" y="202" text-anchor="middle">Nigeria</text>
-
-          <circle class="map-dot" cx="355" cy="210" r="18" fill="#f59e0b" opacity="0.85" onclick="selectCountry('Ethiopia')" id="dot-Ethiopia"/>
-          <text class="map-label" x="355" y="194" text-anchor="middle">Ethiopia</text>
-
-          <circle class="map-dot" cx="298" cy="262" r="17" fill="#f59e0b" opacity="0.85" onclick="selectCountry('Rwanda')" id="dot-Rwanda"/>
-          <text class="map-label" x="298" y="280" text-anchor="middle">Rwanda</text>
-
-          <circle class="map-dot" cx="175" cy="238" r="16" fill="#f59e0b" opacity="0.85" onclick="selectCountry('Ghana')" id="dot-Ghana"/>
-          <text class="map-label" x="175" y="255" text-anchor="middle">Ghana</text>
-
-          <circle class="map-dot" cx="330" cy="278" r="16" fill="#ef4444" opacity="0.85" onclick="selectCountry('Tanzania')" id="dot-Tanzania"/>
-          <text class="map-label" x="330" y="296" text-anchor="middle">Tanzania</text>
-
-          <!-- Score labels inside dots -->
-          <text x="340" y="252" text-anchor="middle" fill="white" font-size="11" font-weight="700">5</text>
-          <text x="308" y="246" text-anchor="middle" fill="white" font-size="11" font-weight="700">4</text>
-          <text x="270" y="399" text-anchor="middle" fill="white" font-size="11" font-weight="700">8</text>
-          <text x="195" y="222" text-anchor="middle" fill="white" font-size="11" font-weight="700">4</text>
-          <text x="355" y="214" text-anchor="middle" fill="white" font-size="11" font-weight="700">5</text>
-          <text x="298" y="266" text-anchor="middle" fill="white" font-size="11" font-weight="700">6</text>
-          <text x="175" y="242" text-anchor="middle" fill="white" font-size="11" font-weight="700">5</text>
-          <text x="330" y="282" text-anchor="middle" fill="white" font-size="11" font-weight="700">4</text>
-        </svg>
+      <h1 class="hero-anim hero-anim-2">CSE <span class="accent">in Africa</span></h1>
+      <p class="hero-subtitle hero-anim hero-anim-2">Mapping the policy landscape for Comprehensive Sexuality Education — examining curriculum integration, legal frameworks, and the broader enabling environment for adolescent SRHR.</p>
+      <div class="hero-stats hero-anim hero-anim-3">
+        <div class="stat-card">
+          <div class="stat-number green">1<span style="font-size:0.5em;opacity:0.6">/8</span></div>
+          <div class="stat-label">Fully Integrated CSE</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number amber">7<span style="font-size:0.5em;opacity:0.6">/8</span></div>
+          <div class="stat-label">Partial CSE (reframed as Life Skills)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number red">6<span style="font-size:0.5em;opacity:0.6">/8</span></div>
+          <div class="stat-label">Criminalize Same-Sex Relations</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number teal">8<span style="font-size:0.5em;opacity:0.6">/8</span></div>
+          <div class="stat-label">Have GBV-Related Legislation</div>
+        </div>
+      </div>
+      <div class="hero-anim hero-anim-4">
+        <a href="#map-section" class="hero-cta">Explore the Map ↓</a>
       </div>
     </div>
+  </section>
 
-    <!-- Heatmap -->
-    <div class="card">
-      <div class="card-title"><span class="icon">📊</span> Policy & Legal Environment Matrix</div>
-      <div class="legend">
-        <div class="legend-item"><div class="legend-dot" style="background:#d1fae5"></div> Yes / Legal / Accessible</div>
-        <div class="legend-item"><div class="legend-dot" style="background:#fef3c7"></div> Partial / Limited</div>
-        <div class="legend-item"><div class="legend-dot" style="background:#fee2e2"></div> No / Criminalized / Very Limited</div>
+  <!-- MAP SECTION -->
+  <section id="map-section" class="map-section section">
+    <div class="container">
+      <span class="section-label fade-in">Interactive Map</span>
+      <h2 class="fade-in stagger-1">CSE Policy Status Across Africa</h2>
+
+      <div class="dim-tabs fade-in stagger-2" id="dimTabs">
+        <button class="dim-tab is-active" data-dim="overall">Overall Score</button>
+        <button class="dim-tab" data-dim="cse">CSE in Curriculum</button>
+        <button class="dim-tab" data-dim="lgbtq">LGBTQ+ Legal Status</button>
+        <button class="dim-tab" data-dim="srh">Adolescent SRH Access</button>
+        <button class="dim-tab" data-dim="gbv">GBV Laws</button>
       </div>
-      <div class="click-hint">Click any country row to see details below ↓</div>
-      <table class="heatmap-table">
+
+      <div id="map-container">
+        <div id="map-loading">Loading map data…</div>
+        <div id="map-tooltip"></div>
+      </div>
+      <div class="map-legend fade-in stagger-4">
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--color-favorable)"></span> Favorable / Yes</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--color-partial)"></span> Partial / Limited</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--color-restrictive)"></span> Restrictive / No</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#E5E7EB"></span> Not in scope</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HEATMAP SECTION -->
+  <section id="heatmap-section" class="heatmap-section section">
+    <div class="container">
+      <span class="section-label fade-in">Comparative Matrix</span>
+      <h2 class="fade-in stagger-1">Policy & Legal Environment Matrix</h2>
+      <p class="fade-in stagger-2" style="color:var(--text-muted);font-size:0.875rem;margin-top:-28px;margin-bottom:32px;">Click any row to see full country details →</p>
+      <table class="heatmap-table fade-in stagger-3" id="heatmapTable">
         <thead>
           <tr>
-            <th class="country-header">Country</th>
+            <th>Country</th>
             <th>CSE in<br>Curriculum</th>
             <th>Explicit<br>"CSE" Term</th>
             <th>GBV<br>Laws</th>
@@ -487,342 +548,428 @@
             <th>SRHR<br>Strategy</th>
           </tr>
         </thead>
-        <tbody>
-          <tr onclick="selectCountry('South Africa')" style="cursor:pointer" id="row-South Africa">
-            <td class="country-name">🇿🇦 South Africa</td>
-            <td class="c-green">Yes</td>
-            <td class="c-green">Yes (CSE)</td>
-            <td class="c-green">Yes</td>
-            <td class="c-green">Legal</td>
-            <td class="c-green">Accessible</td>
-            <td class="c-green">Yes</td>
-          </tr>
-          <tr onclick="selectCountry('Rwanda')" style="cursor:pointer" id="row-Rwanda">
-            <td class="country-name">🇷🇼 Rwanda</td>
-            <td class="c-yellow">Partial</td>
-            <td class="c-yellow">Partial</td>
-            <td class="c-green">Yes</td>
-            <td class="c-green">Legal</td>
-            <td class="c-yellow">Improving</td>
-            <td class="c-green">Yes</td>
-          </tr>
-          <tr onclick="selectCountry('Kenya')" style="cursor:pointer" id="row-Kenya">
-            <td class="country-name">🇰🇪 Kenya</td>
-            <td class="c-yellow">Partial</td>
-            <td class="c-red">No</td>
-            <td class="c-green">Yes</td>
-            <td class="c-red">Criminal.</td>
-            <td class="c-yellow">Limited</td>
-            <td class="c-green">Yes</td>
-          </tr>
-          <tr onclick="selectCountry('Ethiopia')" style="cursor:pointer" id="row-Ethiopia">
-            <td class="country-name">🇪🇹 Ethiopia</td>
-            <td class="c-yellow">Partial</td>
-            <td class="c-red">No</td>
-            <td class="c-green">Yes</td>
-            <td class="c-red">Criminal.</td>
-            <td class="c-yellow">Limited</td>
-            <td class="c-green">Yes</td>
-          </tr>
-          <tr onclick="selectCountry('Ghana')" style="cursor:pointer" id="row-Ghana">
-            <td class="country-name">🇬🇭 Ghana</td>
-            <td class="c-yellow">Partial</td>
-            <td class="c-red">No</td>
-            <td class="c-green">Yes</td>
-            <td class="c-red">Criminal.</td>
-            <td class="c-yellow">Limited</td>
-            <td class="c-yellow">Partial</td>
-          </tr>
-          <tr onclick="selectCountry('Nigeria')" style="cursor:pointer" id="row-Nigeria">
-            <td class="country-name">🇳🇬 Nigeria</td>
-            <td class="c-yellow">Partial</td>
-            <td class="c-red">No</td>
-            <td class="c-yellow">Partial</td>
-            <td class="c-red">Criminal.</td>
-            <td class="c-red">Very Ltd</td>
-            <td class="c-yellow">Partial</td>
-          </tr>
-          <tr onclick="selectCountry('Uganda')" style="cursor:pointer" id="row-Uganda">
-            <td class="country-name">🇺🇬 Uganda</td>
-            <td class="c-yellow">Partial</td>
-            <td class="c-red">No</td>
-            <td class="c-green">Yes</td>
-            <td class="c-red">Criminal.</td>
-            <td class="c-yellow">Limited</td>
-            <td class="c-green">Yes</td>
-          </tr>
-          <tr onclick="selectCountry('Tanzania')" style="cursor:pointer" id="row-Tanzania">
-            <td class="country-name">🇹🇿 Tanzania</td>
-            <td class="c-yellow">Partial</td>
-            <td class="c-red">No</td>
-            <td class="c-green">Yes</td>
-            <td class="c-red">Criminal.</td>
-            <td class="c-red">Very Ltd</td>
-            <td class="c-yellow">Partial</td>
-          </tr>
-        </tbody>
+        <tbody id="heatmapBody"></tbody>
       </table>
     </div>
-  </div>
+  </section>
 
-  <!-- Row 2: Bar Chart + Detail -->
-  <div class="grid-2">
-
-    <!-- Stacked Bar Chart -->
-    <div class="card">
-      <div class="card-title"><span class="icon">📈</span> Composite Score: CSE Integration + Enabling Environment</div>
-      <div class="legend">
-        <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div> CSE Score (max 3)</div>
-        <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> Enabling Env. Score (max 5)</div>
+  <!-- BAR CHART SECTION -->
+  <section id="chart-section" class="chart-section section">
+    <div class="container">
+      <span class="section-label fade-in">Composite Scoring</span>
+      <h2 class="fade-in stagger-1">CSE Integration + Enabling Environment</h2>
+      <div class="chart-legend fade-in stagger-2">
+        <div class="chart-legend-item"><div class="chart-legend-swatch" style="background:var(--teal)"></div> CSE Score (max 3)</div>
+        <div class="chart-legend-item"><div class="chart-legend-swatch" style="background:var(--neon-green)"></div> Enabling Env. (max 5)</div>
       </div>
-      <div class="bar-chart" id="barChart">
-      </div>
+      <div class="bar-chart fade-in stagger-3" id="barChart"></div>
     </div>
+  </section>
 
-    <!-- Detail Panel -->
-    <div class="card">
-      <div class="card-title"><span class="icon">📋</span> Country Detail</div>
-      <div class="detail-panel" id="detailPanel">
-        <p style="color:#9ca3af; text-align:center; padding-top:60px; font-size:14px;">
-          ← Click a country on the map or heatmap to see details
-        </p>
-      </div>
+  <!-- SOURCES -->
+  <section id="sources" class="sources-section">
+    <div class="container">
+      <strong>Sources:</strong> UNESCO Education Profiles (education-profiles.org) · UNFPA Country Reports · PMC/NIH peer-reviewed literature · WHO · Guttmacher Institute · Human Dignity Trust · Wikipedia (Age of Consent in Africa; LGBTQ Rights in Africa) · National government policy documents.
+      <br><strong>Scoring:</strong> CSE Score (1–3): 3 = fully integrated & mandatory; 2 = partial integration; 1 = absent/banned. Enabling Score (1–5): sum of favorable indicators across GBV law, LGBTQ+ legality, adolescent SRH access, SRHR strategy, and age-of-consent framework.
+      <br><strong>Limitations:</strong> Data reflects formal legal/policy status (de jure) rather than implementation quality (de facto). Country-level data may mask sub-national variation (especially Nigeria). Information current as of early 2025.
     </div>
-  </div>
+  </section>
 
-  <!-- Sources -->
-  <div class="sources">
-    <strong>Sources & Methodology:</strong> UNESCO Education Profiles (education-profiles.org) · UNFPA Country Reports · PMC/NIH peer-reviewed literature · WHO · Guttmacher Institute · Human Dignity Trust · Wikipedia (Age of Consent in Africa; LGBTQ Rights in Africa) · National government policy documents.
-    <br><strong>Scoring:</strong> CSE Score (1-3): 3=fully integrated & mandatory, 2=partial integration, 1=absent/banned. Enabling Score (1-5): sum of favorable indicators across GBV law, LGBTQ+ legality, adolescent SRH access, SRHR strategy, and age-of-consent framework.
-    <br><strong>Limitations:</strong> Data reflects formal legal/policy status (de jure) rather than implementation quality (de facto). Country-level data may mask sub-national variation (especially Nigeria). Information current as of early 2025; some recent developments may not be captured.
-  </div>
-
-</div>
+</main>
 
 <script>
-const countries = {
-  'South Africa': {
-    region: 'Southern Africa',
-    flag: '🇿🇦',
-    cse: 'Yes',
-    cseScore: 3,
-    enabling: 5,
-    overall: 8,
+/* ================================================
+   DATA
+   ================================================ */
+var DATA = [
+  {
+    name: 'South Africa', iso: 'ZAF', id: '710', region: 'Southern Africa',
+    cse: 'Yes', cseTerm: 'Yes (CSE)', cseScore: 3,
+    gbv: 'Yes', gbvName: 'Domestic Violence Act 1998 + Sexual Offences Act 2007',
+    lgbtq: 'Legal', lgbtqDetail: 'Same-sex marriage since 2006; constitutional protection',
+    srh: 'Accessible', srhDetail: 'Adolescents can access contraceptives from local health facilities',
+    strategy: 'Yes', strategyName: 'National ASRH&R Framework + SRHR Policy 2021',
+    ageOfConsent: 16, enabling: 5, overall: 8,
     terminology: 'Life Orientation / Life Skills — explicitly referred to as CSE',
-    ageOfConsent: '16',
-    gbvLaw: 'Domestic Violence Act 1998 + Sexual Offences Act 2007',
-    lgbtq: 'Legal — same-sex marriage since 2006; constitutional protection',
-    srhAccess: 'Accessible — adolescents can access contraceptives from local health facilities',
-    srhrStrategy: 'National ASRH&R Framework Strategy + National SRHR Policy 2021',
-    notes: 'Most progressive CSE environment in Africa. CSE delivered through mandatory Life Orientation subject since 2000. Dept. of Basic Education developed scripted lesson plans in 2015 to support teacher delivery. Only African country with same-sex marriage and constitutional LGBTQ+ protections.',
-    color: '#10b981'
+    notes: 'Most progressive CSE environment in Africa. CSE delivered through mandatory Life Orientation subject since 2000. Dept. of Basic Education developed scripted lesson plans in 2015. Only African country with same-sex marriage and constitutional LGBTQ+ protections.'
   },
-  'Rwanda': {
-    region: 'East Africa',
-    flag: '🇷🇼',
-    cse: 'Partial',
-    cseScore: 2,
-    enabling: 4,
-    overall: 6,
-    terminology: 'CSE term used in UNFPA-supported programs; "reproductive health" in formal curriculum',
-    ageOfConsent: '18',
-    gbvLaw: 'Law on Prevention and Punishment of GBV (2008)',
-    lgbtq: 'Legal — homosexuality has never been criminalized in Rwanda',
-    srhAccess: 'Improving — new law (2025) lowers age of access to health services including contraceptives from 18 to 15',
-    srhrStrategy: 'UNFPA CSE Program + National SRHR Strategy',
-    notes: 'Rwanda stands out regionally: homosexuality has never been criminalized. Parliament passed the Healthcare Services Bill in 2025, lowering the age of access to contraceptives and SRH services to 15 without parental consent. CSE framework supported by UNFPA but not yet fully standalone in national curriculum.',
-    color: '#f59e0b'
+  {
+    name: 'Rwanda', iso: 'RWA', id: '646', region: 'East Africa',
+    cse: 'Partial', cseTerm: 'Partial', cseScore: 2,
+    gbv: 'Yes', gbvName: 'Law on Prevention and Punishment of GBV (2008)',
+    lgbtq: 'Legal', lgbtqDetail: 'Never been criminalized',
+    srh: 'Improving', srhDetail: 'New 2025 law lowers age of access to health services to 15',
+    strategy: 'Yes', strategyName: 'UNFPA CSE Program + National SRHR Strategy',
+    ageOfConsent: 18, enabling: 4, overall: 6,
+    terminology: 'CSE used in UNFPA programs; "reproductive health" in formal curriculum',
+    notes: 'Rwanda stands out regionally: homosexuality has never been criminalized. Parliament passed the Healthcare Services Bill in 2025, lowering the age of access to contraceptives and SRH services to 15 without parental consent.'
   },
-  'Kenya': {
-    region: 'East Africa',
-    flag: '🇰🇪',
-    cse: 'Partial',
-    cseScore: 2,
-    enabling: 3,
-    overall: 5,
+  {
+    name: 'Kenya', iso: 'KEN', id: '404', region: 'East Africa',
+    cse: 'Partial', cseTerm: 'No', cseScore: 2,
+    gbv: 'Yes', gbvName: 'Sexual Offences Act 2006 + Protection Against Domestic Violence Act 2015',
+    lgbtq: 'Criminalized', lgbtqDetail: 'Up to 14–21 years imprisonment',
+    srh: 'Limited', srhDetail: 'Supported by policies but parental consent barriers persist',
+    strategy: 'Yes', strategyName: 'Adolescent SRH Policy 2015 + National Youth Policy',
+    ageOfConsent: 18, enabling: 3, overall: 5,
     terminology: 'Life Skills Education — CSE not explicitly named',
-    ageOfConsent: '18',
-    gbvLaw: 'Sexual Offences Act 2006 + Protection Against Domestic Violence Act 2015',
-    lgbtq: 'Criminalized — up to 14-21 years imprisonment',
-    srhAccess: 'Limited — supported by multiple policies but parental consent barriers persist',
-    srhrStrategy: 'Adolescent SRH Policy 2015 + National Youth Policy',
-    notes: 'CSE is part of the Life Skills curriculum, an unexaminable subject. Since most teachers focus on examinable subjects, CSE content is frequently neglected. Multiple SRH policies exist but implementation gaps remain significant. Strong NGO presence supporting CSE delivery.',
-    color: '#f59e0b'
+    notes: 'CSE is part of the Life Skills curriculum, an unexaminable subject. Since most teachers focus on examinable subjects, CSE content is frequently neglected.'
   },
-  'Ethiopia': {
-    region: 'East Africa',
-    flag: '🇪🇹',
-    cse: 'Partial',
-    cseScore: 2,
-    enabling: 3,
-    overall: 5,
-    terminology: 'HIV/AIDS Education, Life Skills, Reproductive Health — CSE not explicitly used',
-    ageOfConsent: '18',
-    gbvLaw: 'Criminal Code provisions on GBV + Family Law protections',
-    lgbtq: 'Criminalized — up to 3 years imprisonment',
-    srhAccess: 'Limited — improving via National Adolescent & Youth Health Strategy',
-    srhrStrategy: 'National Adolescent & Youth Health Strategy 2021-2025',
-    notes: 'CSE not explicitly named in policy documents. HIV education mandatory via 2009 Education Sector Policy. Reproductive health only available in Grades 11-12 health science stream. Pre-service teacher training on gender and life skills is mandatory. Not committed to ESA CSE commitment specifically but commits to SRH services for young people.',
-    color: '#f59e0b'
+  {
+    name: 'Ethiopia', iso: 'ETH', id: '231', region: 'East Africa',
+    cse: 'Partial', cseTerm: 'No', cseScore: 2,
+    gbv: 'Yes', gbvName: 'Criminal Code provisions on GBV + Family Law',
+    lgbtq: 'Criminalized', lgbtqDetail: 'Up to 3 years imprisonment',
+    srh: 'Limited', srhDetail: 'Improving via National Adolescent & Youth Health Strategy',
+    strategy: 'Yes', strategyName: 'National Adolescent & Youth Health Strategy 2021–2025',
+    ageOfConsent: 18, enabling: 3, overall: 5,
+    terminology: 'HIV/AIDS Education, Life Skills, Reproductive Health',
+    notes: 'CSE not explicitly named in policy documents. HIV education mandatory via 2009 Education Sector Policy. Reproductive health only available in Grades 11–12 health science stream.'
   },
-  'Ghana': {
-    region: 'West Africa',
-    flag: '🇬🇭',
-    cse: 'Partial',
-    cseScore: 2,
-    enabling: 3,
-    overall: 5,
-    terminology: 'Social Studies, Integrated Science, Management in Living — CSE not explicitly used',
-    ageOfConsent: '16',
-    gbvLaw: 'Domestic Violence Act 2007',
-    lgbtq: 'Criminalized (male only) — up to 3 years imprisonment',
-    srhAccess: 'Limited — social stigma and access barriers for adolescents',
-    srhrStrategy: 'Partial — CSE topics integrated in curriculum but no standalone SRHR strategy',
-    notes: 'CSE topics previously integrated into compulsory Social Studies and Integrated Science. "Management in Living" subject covers CSE but is popular mainly with girls, limiting boys\' access. Strong community resistance to explicit CSE. UNFPA leads out-of-school CSE programming since 2019.',
-    color: '#f59e0b'
+  {
+    name: 'Ghana', iso: 'GHA', id: '288', region: 'West Africa',
+    cse: 'Partial', cseTerm: 'No', cseScore: 2,
+    gbv: 'Yes', gbvName: 'Domestic Violence Act 2007',
+    lgbtq: 'Criminalized', lgbtqDetail: 'Male only — up to 3 years imprisonment',
+    srh: 'Limited', srhDetail: 'Social stigma and access barriers for adolescents',
+    strategy: 'Partial', strategyName: 'CSE topics integrated but no standalone SRHR strategy',
+    ageOfConsent: 16, enabling: 3, overall: 5,
+    terminology: 'Social Studies / Integrated Science / Management in Living',
+    notes: '"Management in Living" subject covers CSE but is popular mainly with girls, limiting boys\' access. Strong community resistance to explicit CSE.'
   },
-  'Nigeria': {
-    region: 'West Africa',
-    flag: '🇳🇬',
-    cse: 'Partial',
-    cseScore: 2,
-    enabling: 2,
-    overall: 4,
+  {
+    name: 'Nigeria', iso: 'NGA', id: '566', region: 'West Africa',
+    cse: 'Partial', cseTerm: 'No', cseScore: 2,
+    gbv: 'Partial', gbvName: 'Violence Against Persons Prohibition Act 2015 (limited states)',
+    lgbtq: 'Criminalized', lgbtqDetail: '14 years (south) / death penalty (north-Sharia); Same-Sex Marriage Prohibition Act 2014',
+    srh: 'Very Limited', srhDetail: 'Legal, social, and religious barriers significant',
+    strategy: 'Partial', strategyName: 'FLHE Curriculum (national but unevenly implemented)',
+    ageOfConsent: 18, enabling: 2, overall: 4,
     terminology: 'Family Life and HIV Education (FLHE)',
-    ageOfConsent: '18 (varies by state — Child Rights Act adopted in 24/36 states)',
-    gbvLaw: 'Violence Against Persons (Prohibition) Act 2015 — adopted in limited states only',
-    lgbtq: 'Criminalized — 14 years (south) / death penalty (north, Sharia); Same-Sex Marriage Prohibition Act 2014',
-    srhAccess: 'Very Limited — legal, social, and religious barriers significant',
-    srhrStrategy: 'FLHE Curriculum (national but unevenly implemented)',
-    notes: 'FLHE curriculum developed by NERDC and adopted nationally, but implementation varies drastically by state. Lagos and Kano had more success due to capable organizational structures. Federal structure allows state-level adaptation but also creates inconsistency. The 2014 Same-Sex Marriage Prohibition Act also criminalizes LGBTQ+ advocacy and support.',
-    color: '#ef4444'
+    notes: 'FLHE curriculum adopted nationally but implementation varies drastically by state. The 2014 Same-Sex Marriage Prohibition Act also criminalizes LGBTQ+ advocacy.'
   },
-  'Uganda': {
-    region: 'East Africa',
-    flag: '🇺🇬',
-    cse: 'Partial',
-    cseScore: 2,
-    enabling: 2,
-    overall: 4,
-    terminology: 'Sexuality Education / Life Education — centered on abstinence and religious values',
-    ageOfConsent: '18',
-    gbvLaw: 'Domestic Violence Act 2010 + Penal Code provisions',
-    lgbtq: 'Criminalized — Anti-Homosexuality Act 2023; death penalty for "aggravated homosexuality"',
-    srhAccess: 'Limited — restrictive policies despite policy frameworks',
-    srhrStrategy: 'National Sexuality Education Framework 2018',
-    notes: 'Parliament banned CSE in 2016 after discovery of SRH books covering sexual orientation. The 2018 National Sexuality Education Framework restored sexuality education but is centered around religious/cultural values and emphasizes abstinence. Framework lists "deviant sexual behaviours" as a topic. 2021 High Court ordered the Education Ministry to implement CSE policy. Anti-Homosexuality Act 2023 is among the world\'s harshest.',
-    color: '#ef4444'
+  {
+    name: 'Uganda', iso: 'UGA', id: '800', region: 'East Africa',
+    cse: 'Partial', cseTerm: 'No', cseScore: 2,
+    gbv: 'Yes', gbvName: 'Domestic Violence Act 2010',
+    lgbtq: 'Criminalized', lgbtqDetail: 'Anti-Homosexuality Act 2023; death penalty for "aggravated homosexuality"',
+    srh: 'Limited', srhDetail: 'Restrictive policies despite policy frameworks',
+    strategy: 'Yes', strategyName: 'National Sexuality Education Framework 2018',
+    ageOfConsent: 18, enabling: 2, overall: 4,
+    terminology: 'Sexuality Education / Life Education — abstinence & religious values',
+    notes: 'Parliament banned CSE in 2016. The 2018 Framework restored it but is centered around religious/cultural values. Framework lists "deviant sexual behaviours" as a topic. Anti-Homosexuality Act 2023 is among the world\'s harshest.'
   },
-  'Tanzania': {
-    region: 'East Africa',
-    flag: '🇹🇿',
-    cse: 'Partial',
-    cseScore: 2,
-    enabling: 2,
-    overall: 4,
-    terminology: 'Reproductive Health / HIV Prevention / Life Skills — abstinence-focused',
-    ageOfConsent: '18',
-    gbvLaw: 'Sexual Offences Special Provisions Act 1998',
-    lgbtq: 'Criminalized — up to life imprisonment',
-    srhAccess: 'Very Limited — restrictive policies; history of expelling pregnant students',
-    srhrStrategy: 'Partial — integrated into subjects but abstinence-focused, no standalone strategy',
-    notes: 'CSE is integrated into various subjects across primary and secondary education. Strong emphasis on abstinence and HIV/STI prevention through "responsible behaviour" approach. Tanzania has had highly restrictive adolescent SRH policies, including the expulsion of pregnant girls from school (policy partially reversed in recent years). Life imprisonment possible for same-sex relations.',
-    color: '#ef4444'
+  {
+    name: 'Tanzania', iso: 'TZA', id: '834', region: 'East Africa',
+    cse: 'Partial', cseTerm: 'No', cseScore: 2,
+    gbv: 'Yes', gbvName: 'Sexual Offences Special Provisions Act 1998',
+    lgbtq: 'Criminalized', lgbtqDetail: 'Up to life imprisonment',
+    srh: 'Very Limited', srhDetail: 'Highly restrictive; history of expelling pregnant students',
+    strategy: 'Partial', strategyName: 'Integrated into subjects but abstinence-focused',
+    ageOfConsent: 18, enabling: 2, overall: 4,
+    terminology: 'Reproductive Health / HIV Prevention / Life Skills',
+    notes: 'Strong emphasis on abstinence. Highly restrictive adolescent SRH policies, including expulsion of pregnant girls from school (policy partially reversed). Life imprisonment possible for same-sex relations.'
   }
-};
+];
 
-// Sorted by overall score
-const sortedCountries = Object.entries(countries).sort((a,b) => b[1].overall - a[1].overall);
+var TARGET_IDS = {};
+DATA.forEach(function(d) { TARGET_IDS[d.id] = d; });
 
-// Render Bar Chart
-function renderBars() {
-  const container = document.getElementById('barChart');
-  const maxScore = 8;
-  container.innerHTML = sortedCountries.map(([name, c]) => {
-    const cseWidth = (c.cseScore / maxScore) * 100;
-    const enabWidth = (c.enabling / maxScore) * 100;
-    return `
-      <div class="bar-row" id="bar-${name}" onclick="selectCountry('${name}')" style="cursor:pointer">
-        <div class="bar-label">${c.flag} ${name === 'South Africa' ? 'S. Africa' : name}</div>
-        <div class="bar-container">
-          <div class="bar-segment bar-cse" style="width:${cseWidth}%">${c.cseScore}</div>
-          <div class="bar-segment bar-enabling" style="width:${enabWidth}%">${c.enabling}</div>
-        </div>
-        <div class="bar-score">${c.overall}/8</div>
-      </div>
-    `;
+var currentDim = 'overall';
+
+/* ================================================
+   MAP — D3.js + TopoJSON (Africa focus)
+   ================================================ */
+function getColor(country, dim) {
+  if (!country) return '#E5E7EB';
+  if (dim === 'overall') {
+    if (country.overall >= 7) return '#207B6A';
+    if (country.overall >= 5) return '#D4A843';
+    return '#C0392B';
+  }
+  if (dim === 'cse') {
+    if (country.cse === 'Yes') return '#207B6A';
+    return '#D4A843';
+  }
+  if (dim === 'lgbtq') {
+    if (country.lgbtq === 'Legal') return '#207B6A';
+    return '#C0392B';
+  }
+  if (dim === 'srh') {
+    if (country.srh === 'Accessible') return '#207B6A';
+    if (country.srh === 'Improving' || country.srh === 'Limited') return '#D4A843';
+    return '#C0392B';
+  }
+  if (dim === 'gbv') {
+    if (country.gbv === 'Yes') return '#207B6A';
+    if (country.gbv === 'Partial') return '#D4A843';
+    return '#C0392B';
+  }
+  return '#E5E7EB';
+}
+
+function getTooltipBadge(country, dim) {
+  var c = getColor(country, dim);
+  if (c === '#207B6A') return 'tt-favorable';
+  if (c === '#D4A843') return 'tt-partial';
+  return 'tt-restrictive';
+}
+
+function getDimLabel(country, dim) {
+  if (dim === 'overall') return 'Score: ' + country.overall + '/8';
+  if (dim === 'cse') return 'CSE: ' + country.cse;
+  if (dim === 'lgbtq') return 'LGBTQ+: ' + country.lgbtq;
+  if (dim === 'srh') return 'SRH Access: ' + country.srh;
+  if (dim === 'gbv') return 'GBV Law: ' + country.gbv;
+  return '';
+}
+
+function initMap() {
+  var container = document.getElementById('map-container');
+  var width = container.clientWidth;
+  var height = Math.max(Math.min(width * 0.75, 550), 380);
+
+  var projection = d3.geoMercator()
+    .center([20, 2])
+    .scale(width / 2.8)
+    .translate([width / 2, height / 2]);
+
+  var path = d3.geoPath().projection(projection);
+
+  var svg = d3.select('#map-container')
+    .append('svg')
+    .attr('width', width)
+    .attr('height', height)
+    .attr('viewBox', '0 0 ' + width + ' ' + height)
+    .attr('class', 'world-map-svg')
+    .attr('role', 'img')
+    .attr('aria-label', 'Map of Africa showing CSE policy status across 8 countries');
+
+  svg.append('rect').attr('width', width).attr('height', height).attr('fill', '#ffffff').attr('rx', 8);
+
+  var tooltip = document.getElementById('map-tooltip');
+
+  fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
+    .then(function(res) { return res.json(); })
+    .then(function(world) {
+      document.getElementById('map-loading').style.display = 'none';
+      var countries = topojson.feature(world, world.objects.countries);
+
+      svg.selectAll('path.country')
+        .data(countries.features)
+        .enter()
+        .append('path')
+        .attr('class', function(d) { return 'country' + (TARGET_IDS[d.id] ? ' is-target' : ''); })
+        .attr('d', path)
+        .attr('fill', function(d) { return getColor(TARGET_IDS[d.id], currentDim); })
+        .attr('stroke', function(d) { return TARGET_IDS[d.id] ? 'rgba(22,51,49,0.3)' : 'rgba(0,0,0,0.05)'; })
+        .attr('stroke-width', function(d) { return TARGET_IDS[d.id] ? 0.8 : 0.3; })
+        .on('mouseenter', function(event, d) {
+          var c = TARGET_IDS[d.id];
+          if (!c) return;
+          d3.select(this).attr('fill', '#DBFE0C').attr('stroke', '#163331').attr('stroke-width', 1.2);
+          var badge = getTooltipBadge(c, currentDim);
+          tooltip.innerHTML = '<div class="tt-country">' + c.name + '</div><div class="tt-detail">' + c.region + ' · Age of consent: ' + c.ageOfConsent + '</div><span class="tt-badge ' + badge + '">' + getDimLabel(c, currentDim) + '</span>';
+          tooltip.classList.add('is-visible');
+        })
+        .on('mousemove', function(event) {
+          var rect = container.getBoundingClientRect();
+          tooltip.style.left = (event.clientX - rect.left + 14) + 'px';
+          tooltip.style.top = (event.clientY - rect.top - 50) + 'px';
+        })
+        .on('mouseleave', function(event, d) {
+          d3.select(this)
+            .attr('fill', getColor(TARGET_IDS[d.id], currentDim))
+            .attr('stroke', TARGET_IDS[d.id] ? 'rgba(22,51,49,0.3)' : 'rgba(0,0,0,0.05)')
+            .attr('stroke-width', TARGET_IDS[d.id] ? 0.8 : 0.3);
+          tooltip.classList.remove('is-visible');
+        })
+        .on('click', function(event, d) {
+          var c = TARGET_IDS[d.id];
+          if (c) openSidebar(c);
+        });
+
+      // Country labels
+      DATA.forEach(function(c) {
+        var numId = c.id;
+        var feat = countries.features.find(function(f) { return String(f.id) === numId; });
+        if (!feat) return;
+        var centroid = path.centroid(feat);
+        if (!centroid || isNaN(centroid[0])) return;
+        svg.append('text')
+          .attr('x', centroid[0])
+          .attr('y', centroid[1])
+          .attr('text-anchor', 'middle')
+          .attr('font-size', '10px')
+          .attr('font-weight', '700')
+          .attr('font-family', 'Barlow, sans-serif')
+          .attr('fill', '#fff')
+          .attr('stroke', 'rgba(0,0,0,0.5)')
+          .attr('stroke-width', '2.5px')
+          .attr('paint-order', 'stroke')
+          .attr('pointer-events', 'none')
+          .text(c.name === 'South Africa' ? 'S. Africa' : (c.name === 'Tanzania' ? 'Tanzania' : c.name));
+      });
+
+      window._mapSvg = svg;
+    })
+    .catch(function(err) {
+      document.getElementById('map-loading').textContent = 'Map data could not be loaded.';
+      console.error(err);
+    });
+}
+
+/* Dimension tabs */
+document.getElementById('dimTabs').addEventListener('click', function(e) {
+  var tab = e.target.closest('.dim-tab');
+  if (!tab) return;
+  document.querySelectorAll('.dim-tab').forEach(function(t) { t.classList.remove('is-active'); });
+  tab.classList.add('is-active');
+  currentDim = tab.dataset.dim;
+  if (window._mapSvg) {
+    window._mapSvg.selectAll('path.country')
+      .transition().duration(400)
+      .attr('fill', function(d) { return getColor(TARGET_IDS[d.id], currentDim); });
+  }
+});
+
+/* ================================================
+   SIDEBAR
+   ================================================ */
+function openSidebar(c) {
+  document.getElementById('sb-name').textContent = c.name;
+  document.getElementById('sb-region').textContent = c.region + ' · Age of Consent: ' + c.ageOfConsent;
+
+  document.getElementById('sb-scores').innerHTML =
+    '<div class="score-pill"><div class="score-val" style="color:var(--teal)">' + c.cseScore + '<span style="font-size:0.5em;opacity:0.5">/3</span></div><div class="score-lbl">CSE Score</div></div>' +
+    '<div class="score-pill"><div class="score-val" style="color:' + (c.enabling >= 4 ? 'var(--teal)' : 'var(--color-partial)') + '">' + c.enabling + '<span style="font-size:0.5em;opacity:0.5">/5</span></div><div class="score-lbl">Enabling Env.</div></div>' +
+    '<div class="score-pill"><div class="score-val" style="color:' + (c.overall >= 7 ? 'var(--teal)' : c.overall >= 5 ? 'var(--color-partial)' : 'var(--color-restrictive)') + '">' + c.overall + '<span style="font-size:0.5em;opacity:0.5">/8</span></div><div class="score-lbl">Overall</div></div>';
+
+  var badge = function(val, type) {
+    var cls = 'sb-partial';
+    if (type === 'fav') cls = 'sb-favorable';
+    else if (type === 'rest') cls = 'sb-restrictive';
+    return '<span class="status-badge ' + cls + '">' + val + '</span>';
+  };
+
+  var cseBadge = c.cse === 'Yes' ? badge(c.cse, 'fav') : badge(c.cse, 'part');
+  var lgbtqBadge = c.lgbtq === 'Legal' ? badge(c.lgbtq, 'fav') : badge(c.lgbtq, 'rest');
+  var gbvBadge = c.gbv === 'Yes' ? badge(c.gbv, 'fav') : badge(c.gbv, 'part');
+
+  document.getElementById('sb-content').innerHTML =
+    '<div class="sidebar-section"><h3>CSE in Education System</h3><div class="value">' + cseBadge + ' ' + c.terminology + '</div></div>' +
+    '<div class="sidebar-section"><h3>Broader Enabling Environment</h3><div class="sidebar-grid">' +
+      '<div class="item"><div class="label">GBV Laws</div><div class="val">' + gbvBadge + '<br>' + c.gbvName + '</div></div>' +
+      '<div class="item"><div class="label">LGBTQ+ Legal Context</div><div class="val">' + lgbtqBadge + '<br>' + c.lgbtqDetail + '</div></div>' +
+      '<div class="item"><div class="label">Adolescent SRH Access</div><div class="val">' + c.srh + '<br><span style="font-size:0.8125rem;color:var(--text-muted)">' + c.srhDetail + '</span></div></div>' +
+      '<div class="item"><div class="label">SRHR Strategy</div><div class="val">' + c.strategy + '<br><span style="font-size:0.8125rem;color:var(--text-muted)">' + c.strategyName + '</span></div></div>' +
+    '</div></div>' +
+    '<div class="sidebar-notes"><strong>Key Notes:</strong> ' + c.notes + '</div>';
+
+  document.getElementById('country-sidebar').classList.add('is-open');
+  document.getElementById('sidebar-overlay').classList.add('is-visible');
+  document.body.classList.add('sidebar-open');
+
+  document.querySelectorAll('#heatmapBody tr').forEach(function(tr) {
+    tr.classList.toggle('is-active', tr.dataset.country === c.name);
+  });
+}
+
+function closeSidebar() {
+  document.getElementById('country-sidebar').classList.remove('is-open');
+  document.getElementById('sidebar-overlay').classList.remove('is-visible');
+  document.body.classList.remove('sidebar-open');
+}
+
+document.getElementById('sidebar-close').addEventListener('click', closeSidebar);
+document.getElementById('sidebar-overlay').addEventListener('click', closeSidebar);
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeSidebar(); });
+
+/* ================================================
+   HEATMAP TABLE
+   ================================================ */
+function cellClass(val) {
+  var v = val.toLowerCase();
+  if (v === 'yes' || v === 'yes (cse)' || v === 'legal' || v === 'accessible') return 'cell-yes';
+  if (v === 'no' || v === 'criminalized' || v === 'very limited') return 'cell-no';
+  return 'cell-partial';
+}
+
+function buildHeatmap() {
+  var sorted = DATA.slice().sort(function(a, b) { return b.overall - a.overall; });
+  var tbody = document.getElementById('heatmapBody');
+  tbody.innerHTML = sorted.map(function(c) {
+    return '<tr data-country="' + c.name + '" onclick="openSidebar(DATA.find(function(d){return d.name===\'' + c.name + '\'}))">' +
+      '<td>' + c.name + '</td>' +
+      '<td class="' + cellClass(c.cse) + '">' + c.cse + '</td>' +
+      '<td class="' + cellClass(c.cseTerm) + '">' + c.cseTerm + '</td>' +
+      '<td class="' + cellClass(c.gbv) + '">' + c.gbv + '</td>' +
+      '<td class="' + cellClass(c.lgbtq) + '">' + c.lgbtq + '</td>' +
+      '<td class="' + cellClass(c.srh) + '">' + c.srh + '</td>' +
+      '<td class="' + cellClass(c.strategy) + '">' + c.strategy + '</td>' +
+    '</tr>';
   }).join('');
 }
 
-// Select Country
-function selectCountry(name) {
-  const c = countries[name];
-  if (!c) return;
-
-  // Update detail panel
-  document.getElementById('detailPanel').innerHTML = `
-    <h3>${c.flag} ${name}</h3>
-    <div class="region-tag">${c.region} · Overall Score: <strong>${c.overall}/8</strong> (CSE: ${c.cseScore}/3 + Enabling: ${c.enabling}/5)</div>
-    <div class="detail-grid">
-      <div class="detail-item">
-        <div class="label">CSE in Curriculum</div>
-        <div class="value">${c.cse}</div>
-      </div>
-      <div class="detail-item">
-        <div class="label">CSE Terminology Used</div>
-        <div class="value">${c.terminology}</div>
-      </div>
-      <div class="detail-item">
-        <div class="label">Age of Consent</div>
-        <div class="value">${c.ageOfConsent}</div>
-      </div>
-      <div class="detail-item">
-        <div class="label">GBV Legislation</div>
-        <div class="value">${c.gbvLaw}</div>
-      </div>
-      <div class="detail-item">
-        <div class="label">LGBTQ+ Legal Context</div>
-        <div class="value">${c.lgbtq}</div>
-      </div>
-      <div class="detail-item">
-        <div class="label">Adolescent SRH Access</div>
-        <div class="value">${c.srhAccess}</div>
-      </div>
-      <div class="detail-item" style="grid-column: span 2">
-        <div class="label">National SRHR Strategy</div>
-        <div class="value">${c.srhrStrategy}</div>
-      </div>
-    </div>
-    <div class="detail-notes">
-      <strong>📝 Key Notes:</strong> ${c.notes}
-    </div>
-  `;
-
-  // Highlight active row in heatmap
-  document.querySelectorAll('.heatmap-table tbody tr').forEach(tr => tr.classList.remove('active'));
-  const row = document.getElementById(`row-${name}`);
-  if (row) row.classList.add('active');
-
-  // Highlight active bar
-  document.querySelectorAll('.bar-row').forEach(br => br.classList.remove('active'));
-  const bar = document.getElementById(`bar-${name}`);
-  if (bar) bar.classList.add('active');
-
-  // Highlight map dot
-  document.querySelectorAll('.map-dot').forEach(dot => {
-    dot.setAttribute('stroke', 'none');
-    dot.setAttribute('stroke-width', '0');
-  });
-  const dot = document.getElementById(`dot-${name}`);
-  if (dot) {
-    dot.setAttribute('stroke', '#1a1a2e');
-    dot.setAttribute('stroke-width', '3');
-  }
+/* ================================================
+   BAR CHART
+   ================================================ */
+function buildBars() {
+  var sorted = DATA.slice().sort(function(a, b) { return b.overall - a.overall; });
+  var maxScore = 8;
+  document.getElementById('barChart').innerHTML = sorted.map(function(c) {
+    var cseW = (c.cseScore / maxScore) * 100;
+    var envW = (c.enabling / maxScore) * 100;
+    return '<div class="bar-row" onclick="openSidebar(DATA.find(function(d){return d.name===\'' + c.name + '\'}))">' +
+      '<div class="bar-label">' + (c.name === 'South Africa' ? 'S. Africa' : c.name) + '</div>' +
+      '<div class="bar-track">' +
+        '<div class="bar-fill-cse" style="width:' + cseW + '%">' + c.cseScore + '</div>' +
+        '<div class="bar-fill-env" style="width:' + envW + '%">' + c.enabling + '</div>' +
+      '</div>' +
+      '<div class="bar-score-total">' + c.overall + '/8</div>' +
+    '</div>';
+  }).join('');
 }
 
-// Initialize
-renderBars();
-selectCountry('South Africa');
+/* ================================================
+   SCROLL ANIMATIONS
+   ================================================ */
+function initScrollAnimations() {
+  var observer = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+  document.querySelectorAll('.fade-in').forEach(function(el) { observer.observe(el); });
+}
+
+/* ================================================
+   SMOOTH NAV
+   ================================================ */
+document.querySelectorAll('.nav-links a').forEach(function(a) {
+  a.addEventListener('click', function(e) {
+    var href = this.getAttribute('href');
+    if (href.startsWith('#')) {
+      e.preventDefault();
+      var target = document.querySelector(href);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    document.querySelectorAll('.nav-links a').forEach(function(l) { l.classList.remove('is-active'); });
+    this.classList.add('is-active');
+  });
+});
+
+/* ================================================
+   INIT
+   ================================================ */
+document.addEventListener('DOMContentLoaded', function() {
+  initMap();
+  buildHeatmap();
+  buildBars();
+  initScrollAnimations();
+});
 </script>
 
 </body>
